@@ -2,6 +2,11 @@ import 'dotenv/config';
 import app from './app.js';
 import prisma from './config/prisma.js';
 
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET is required (see .env.example)');
+  process.exit(1);
+}
+
 function getPort() {
   const value = process.env.PORT ?? '3001';
   const port = Number(value);

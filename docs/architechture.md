@@ -298,23 +298,25 @@ flowchart LR
 
 ## 8. Bảo mật
 
+Chi tiết các nâng cấp xem tại [`security-plan.md`](security-plan.md).
+
 | Biện pháp | Trạng thái |
 |---|---|
 | Chỉ một cổng vào, service và DB nằm trong mạng nội bộ | Đã có |
 | Mỗi service một database và một role Postgres riêng | Đã có |
 | Mật khẩu băm bcrypt, JWT HS256 có hạn | Đã có |
-| Validate đầu vào bằng schema (zod, hoặc validator riêng ở payment); payment-service từ chối trường lạ | Đã có |
+| Validate đầu vào bằng schema (zod, hoặc validator riêng ở payment); lọc `imageUrl` `http(s)://` | Đã có |
 | Truy vấn qua Prisma (tham số hóa), tránh SQL injection | Đã có |
 | `helmet` trên gateway và các service | Đã có |
 | Giới hạn tần suất ở gateway, tính theo IP khách (`TRUST_PROXY`) | Đã có |
 | Container chạy user `node`, không chạy root; image không chứa `.env` | Đã có |
 | Payment: khóa idempotency, khóa advisory, giới hạn body 10 kB | Đã có |
-| Giới hạn riêng cho `/login`, `/register` (chống dò mật khẩu) | Chưa |
-| Header bảo mật cho trang web do nginx phục vụ (CSP, HSTS, …) | Chưa |
-| Chỉ chấp nhận thuật toán HS256 ở mọi service (hiện chỉ user và payment ghim rõ) | Chưa |
-| Kiểm tra `isActive` khi đăng nhập, chống dò email khi đăng ký | Chưa |
-| JWT RS256 (chỉ user-service giữ khóa riêng) thay cho secret dùng chung | Chưa |
-| Xác thực giữa các service bằng khóa nội bộ; chặn `POST /api/payments` công khai | Chưa |
+| Giới hạn riêng cho `/login`, `/register` (chống dò mật khẩu) | Đã có (`api-gateway`) |
+| Header bảo mật cơ bản cho nginx (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `server_tokens off`) | Đã có (`frontend`) |
+| Ghim chặt thuật toán `HS256` ở mọi service | Đã có (cả 6 service) |
+| Kiểm tra `isActive` và ẩn `passwordHash` ở `user-service` | Đã có |
+| Chặn `POST /api/payments` công khai tại `api-gateway` | Đã có |
+| Chống dò email khi đăng ký, khóa nội bộ giữa các service, JWT RS256 | Kế hoạch (Production mở rộng) |
 | Chống DDoS tầng mạng (Cloudflare, firewall) | Kế hoạch |
 
 ## 9. Kiểm thử và chất lượng

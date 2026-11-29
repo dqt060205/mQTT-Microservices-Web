@@ -148,3 +148,26 @@ test('DELETE /api/products/:id deletes product for admin', async () => {
   assert.equal(calls.delete, 'p1');
 });
 
+test('POST /api/products rejects unsigned alg:none JWT and javascript: imageUrl', async () => {
+  const { app } = buildApp();
+  const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  const forged = b64({ alg: 'none', typ: 'JWT' }) + '.' + b64({ sub: 'admin-1', role: 'admin' }) + '.';
+
+  const resJwt = await request(app)
+    .post('/api/products')
+    .set('Authorization', `Bearer ${forged}`)
+    .send({ name: 'Test', sku: 'TEST-1', price: 10 });
+  assert.equal(resJwt.status, 401);
+
+  const resUrl = await request(app)
+    .post('/api/products')
+    .set(adminAuth)
+    .send({
+      name: 'XSS Product',
+      sku: 'XSS-001',
+      price: 10,
+      imageUrl: 'javascript:alert(1)',
+    });
+  assert.equal(resUrl.status, 400);
+});
+

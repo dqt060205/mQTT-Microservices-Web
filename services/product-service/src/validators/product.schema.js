@@ -1,6 +1,17 @@
 const { z } = require('zod');
 const { slugify } = require('../utils/slug');
 
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url('Invalid image URL')
+  .refine((value) => /^https?:\/\//i.test(value), {
+    message: 'Image URL must use http or https protocol',
+  })
+  .optional()
+  .nullable()
+  .or(z.literal(''));
+
 const createProductSchema = z
   .object({
     name: z.string().trim().min(1, 'Product name is required').max(180),
@@ -9,7 +20,7 @@ const createProductSchema = z
     description: z.string().trim().max(5000).optional().nullable(),
     price: z.coerce.number().positive('Price must be greater than 0'),
     stock: z.coerce.number().int().min(0, 'Stock cannot be negative').default(0),
-    imageUrl: z.string().trim().url('Invalid image URL').optional().nullable().or(z.literal('')),
+    imageUrl: httpUrlSchema,
     categoryId: z.string().uuid('Invalid category ID').optional().nullable(),
   })
   .transform((data) => ({
@@ -27,7 +38,7 @@ const updateProductSchema = z
     description: z.string().trim().max(5000).optional().nullable(),
     price: z.coerce.number().positive('Price must be greater than 0').optional(),
     stock: z.coerce.number().int().min(0, 'Stock cannot be negative').optional(),
-    imageUrl: z.string().trim().url('Invalid image URL').optional().nullable().or(z.literal('')),
+    imageUrl: httpUrlSchema,
     categoryId: z.string().uuid('Invalid category ID').optional().nullable(),
   })
   .refine((data) => Object.keys(data).length > 0, {
