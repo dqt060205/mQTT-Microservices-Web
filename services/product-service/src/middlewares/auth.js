@@ -9,7 +9,7 @@ function authenticate(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
+    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     const userId = payload.sub ?? payload.id;
     const role = String(payload.role || '').toLowerCase();
     const roles = Array.isArray(payload.roles)

@@ -15,7 +15,7 @@ function authenticate(req, res, next) {
     return next(new AppError(401, 'Missing or invalid Authorization header'));
   }
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
+    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     req.user = {
       id: String(payload.sub ?? payload.id),
       role: normalizeRole(payload.role ?? payload.roles),

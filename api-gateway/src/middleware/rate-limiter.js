@@ -20,3 +20,18 @@ export const rateLimiter = rateLimit({
     return path === '/' || path === '/health' || path === '/ready' || path === '/services/health';
   },
 });
+
+export const authRateLimiter = rateLimit({
+  windowMs: config.authRateLimit.windowMs,
+  max: config.authRateLimit.max,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Quá nhiều yêu cầu đăng nhập/đăng ký từ địa chỉ này. Vui lòng thử lại sau.',
+    error: {
+      code: 'TOO_MANY_AUTH_REQUESTS',
+      message: 'Quá nhiều yêu cầu đăng nhập/đăng ký từ địa chỉ này. Vui lòng thử lại sau.',
+    },
+  },
+});

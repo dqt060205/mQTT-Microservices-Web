@@ -4,7 +4,8 @@ import morgan from 'morgan';
 import { config } from './config/env.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
 import { buildCorsMiddleware } from './middleware/cors.js';
-import { rateLimiter } from './middleware/rate-limiter.js';
+import { rateLimiter, authRateLimiter } from './middleware/rate-limiter.js';
+import { blockPublicPaymentCreate } from './middleware/security.js';
 import { notFoundHandler, errorHandler } from './middleware/error-handler.js';
 import { createServiceProxy } from './services/proxy.js';
 import gatewayRoutes from './routes/gateway.routes.js';
@@ -34,22 +35,28 @@ export function createApp() {
     app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
   }
 
-  // Giới hạn tần suất request (Rate Limiting)
+  // Giới hạn tần suất riêng cho đăng nhập / đăng ký (chống dò mật khẩu brute-force)
+  app.use(['/api/users/login', '/users/login', '/api/users/register', '/users/register'], authRateLimiter);
+
+  // Giới hạn tần suất request chung (Rate Limiting)
   app.use(rateLimiter);
 
   // 1. Các endpoint quản trị & health check của API Gateway
   app.use('/', gatewayRoutes);
 
-  // 2. Đăng ký Reverse Proxy cho từng microservice
+  // 2. Chặn khởi tạo thanh toán trực tiếp từ bên ngoài (chỉ cho phép order-service gọi nội bộ)
+  app.use(blockPublicPaymentCreate);
+
+  // 3. Đăng ký Reverse Proxy cho từng microservice
   // Lưu ý: Không dùng express.json() trước các proxy này để giữ nguyên stream dữ liệu (JSON, multipart, headers)
   for (const service of Object.values(config.services)) {
     app.use(createServiceProxy(service));
   }
 
-  // 3. Xử lý khi không tìm thấy route (404)
+  // 4. Xử lý khi không tìm thấy route (404)
   app.use(notFoundHandler);
 
-  // 4. Xử lý lỗi toàn cục (500)
+  // 5. Xử lý lỗi toàn cục (500)
   app.use(errorHandler);
 
   return app;

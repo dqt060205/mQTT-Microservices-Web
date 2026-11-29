@@ -1,20 +1,40 @@
-import { createUser, findUserByEmail, validateUserCredentials, getUserById, updateUserProfile } from '../services/user.service.js';
+import {
+  createUser,
+  findUserByEmail,
+  validateUserCredentials,
+  getUserById,
+  updateUserProfile
+} from '../services/user.service.js';
 import { signToken } from '../utils/jwt.js';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validationError(res, message) {
+  return res.status(400).json({
+    success: false,
+    error: {
+      code: 'VALIDATION_ERROR',
+      message
+    }
+  });
+}
+
 export async function register(req, res) {
-  const { fullName, email, password, phone, avatarUrl } = req.body;
+  const { fullName, email, password, phone, avatarUrl } = req.body ?? {};
 
   if (!fullName || !email || !password) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'fullName, email, and password are required'
-      }
-    });
+    return validationError(res, 'fullName, email, and password are required');
   }
 
-  const existingUser = await findUserByEmail(email);
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (!EMAIL_REGEX.test(normalizedEmail)) {
+    return validationError(res, 'email must be a valid email address');
+  }
+  if (String(password).length < 6) {
+    return validationError(res, 'password must be at least 6 characters');
+  }
+
+  const existingUser = await findUserByEmail(normalizedEmail);
 
   if (existingUser) {
     return res.status(409).json({
@@ -27,7 +47,7 @@ export async function register(req, res) {
   }
 
   const user = await createUser({
-    email,
+    email: normalizedEmail,
     password,
     fullName,
     phone,
@@ -54,16 +74,10 @@ export async function register(req, res) {
 }
 
 export async function login(req, res) {
-  const { email, password } = req.body;
+  const { email, password } = req.body ?? {};
 
   if (!email || !password) {
-    return res.status(400).json({
-      success: false,
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'email and password are required'
-      }
-    });
+    return validationError(res, 'email and password are required');
   }
 
   const user = await validateUserCredentials(email, password);
@@ -74,6 +88,16 @@ export async function login(req, res) {
       error: {
         code: 'INVALID_CREDENTIALS',
         message: 'Invalid email or password'
+      }
+    });
+  }
+
+  if (!user.isActive) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'ACCOUNT_DISABLED',
+        message: 'This account has been disabled'
       }
     });
   }
@@ -110,6 +134,16 @@ export async function getMe(req, res) {
     });
   }
 
+  if (!user.isActive) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'ACCOUNT_DISABLED',
+        message: 'This account has been disabled'
+      }
+    });
+  }
+
   return res.json({
     success: true,
     data: user
@@ -117,10 +151,30 @@ export async function getMe(req, res) {
 }
 
 export async function updateMe(req, res) {
-  const { fullName, phone, avatarUrl } = req.body;
+  const { fullName, phone, avatarUrl } = req.body ?? {};
+
+  const existing = await getUserById(req.user.sub);
+  if (!existing) {
+    return res.status(404).json({
+      success: false,
+      error: {
+        code: 'USER_NOT_FOUND',
+        message: 'User not found'
+      }
+    });
+  }
+  if (!existing.isActive) {
+    return res.status(403).json({
+      success: false,
+      error: {
+        code: 'ACCOUNT_DISABLED',
+        message: 'This account has been disabled'
+      }
+    });
+  }
 
   const user = await updateUserProfile(req.user.sub, {
-    ...(fullName ? { fullName } : {}),
+    ...(fullName ? { fullName: String(fullName).trim() } : {}),
     ...(phone !== undefined ? { phone } : {}),
     ...(avatarUrl !== undefined ? { avatarUrl } : {})
   });

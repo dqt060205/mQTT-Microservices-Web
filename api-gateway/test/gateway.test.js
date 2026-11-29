@@ -156,22 +156,36 @@ describe('API Gateway Full Test Suite', () => {
     assert.equal(data.receivedUrl, '/api/orders');
   });
 
-  test('Proxy forwards /api/payments with Idempotency-Key to payment-service', async () => {
-    const payload = { orderId: 'ord-123', amount: 50 };
-    const res = await fetch(`${gatewayUrl}/api/payments`, {
+  test('Gateway blocks direct public POST /api/payments and forwards GET/refund', async () => {
+    const blocked = await fetch(`${gatewayUrl}/api/payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: 'ord-123', amount: 50 }),
+    });
+    assert.equal(blocked.status, 403);
+    const blockedData = await blocked.json();
+    assert.equal(blockedData.error.code, 'PAYMENT_CREATION_FORBIDDEN');
+
+    const resGet = await fetch(`${gatewayUrl}/api/payments/pay-1`, {
+      headers: { Authorization: 'Bearer user-token' },
+    });
+    assert.equal(resGet.status, 200);
+    const getData = await resGet.json();
+    assert.equal(getData.service, 'payment-service');
+    assert.equal(getData.receivedUrl, '/api/payments/pay-1');
+
+    const resRefund = await fetch(`${gatewayUrl}/api/payments/pay-1/refund`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Idempotency-Key': 'key-abc-123',
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({}),
     });
-    assert.equal(res.status, 200);
-    const data = await res.json();
-    assert.equal(data.service, 'payment-service');
-    assert.equal(data.receivedMethod, 'POST');
-    assert.equal(data.receivedIdempotency, 'key-abc-123');
-    assert.deepEqual(data.receivedBody, payload);
+    assert.equal(resRefund.status, 200);
+    const refundData = await resRefund.json();
+    assert.equal(refundData.service, 'payment-service');
+    assert.equal(refundData.receivedIdempotency, 'key-abc-123');
   });
 
   test('Proxy forwards /api/tutorials to tutorial-service', async () => {
