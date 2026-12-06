@@ -113,7 +113,50 @@ function createProductService({ prisma }) {
     await prisma.product.delete({ where: { id } });
   }
 
+  // Same product twice in one request is treated as one line with the summed quantity
+  function mergeLines(items) {
+    const byId = new Map();
+    for (const { productId, quantity } of items) {
+      byId.set(productId, (byId.get(productId) ?? 0) + quantity);
+    }
+    return [...byId.entries()].map(([productId, quantity]) => ({ productId, quantity }));
+  }
+
+  async function reserveStock(items) {
+    const lines = mergeLines(items);
+    // Interactive transaction: any short line throws and rolls back the whole reservation
+    await prisma.$transaction(async (tx) => {
+      for (const { productId, quantity } of lines) {
+        // Conditional decrement: never goes below zero, even with concurrent orders
+        const { count } = await tx.product.updateMany({
+          where: { id: productId, stock: { gte: quantity } },
+          data: { stock: { decrement: quantity } },
+        });
+        if (count === 0) {
+          const product = await tx.product.findUnique({ where: { id: productId } });
+          if (!product) throw new AppError(404, `Product ${productId} was not found`);
+          throw new AppError(409, `Not enough stock for "${product.name}"`);
+        }
+      }
+    });
+  }
+
+  async function releaseStock(items) {
+    const lines = mergeLines(items);
+    await prisma.$transaction(async (tx) => {
+      for (const { productId, quantity } of lines) {
+        // A product deleted in the meantime is simply skipped
+        await tx.product.updateMany({
+          where: { id: productId },
+          data: { stock: { increment: quantity } },
+        });
+      }
+    });
+  }
+
   return {
+    reserveStock,
+    releaseStock,
     listProducts,
     getProductById,
     createProduct,

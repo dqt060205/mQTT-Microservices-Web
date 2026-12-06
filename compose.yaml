@@ -4,6 +4,9 @@
 # Networks (least privilege):
 #   edge    = frontend <-> api-gateway
 #   backend = api-gateway <-> services <-> postgres   (frontend and the browser cannot reach it)
+#
+# Service-to-service calls (stock, refunds) use /internal routes: the gateway never proxies
+# them and they need the shared INTERNAL_API_KEY.
 
 name: mqtt
 
@@ -63,6 +66,7 @@ services:
       PORT: "3002"
       DATABASE_URL: postgresql://product_svc:${PRODUCT_DB_PASSWORD}@postgres:5432/product_db?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -101,6 +105,7 @@ services:
       PORT: "3004"
       DATABASE_URL: postgresql://order_svc:${ORDER_DB_PASSWORD}@postgres:5432/order_db?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       CART_SERVICE_URL: http://cart-service:3003
       PRODUCT_SERVICE_URL: http://product-service:3002
       PAYMENT_SERVICE_URL: http://payment-service:3005
@@ -123,6 +128,7 @@ services:
       PORT: "3005"
       DATABASE_URL: postgresql://payment_svc:${PAYMENT_DB_PASSWORD}@postgres:5432/payment_db?schema=public
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
       # Demo bank: see services/payment-service/README.md
       PAYMENT_DEMO_DELAY_MS: ${PAYMENT_DEMO_DELAY_MS:-300}

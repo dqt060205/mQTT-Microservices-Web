@@ -14,4 +14,20 @@ const listOrdersQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
 });
 
-module.exports = { createOrderSchema, listOrdersQuerySchema };
+// Admin list: same filters plus an optional userId
+const adminListOrdersQuerySchema = listOrdersQuerySchema.extend({
+  userId: z.string().trim().min(1).max(64).optional(),
+});
+
+// Admin status change after payment (PAID -> SHIPPED -> DELIVERED)
+const updateStatusSchema = z.object({
+  status: z.enum(['SHIPPED', 'DELIVERED']),
+});
+
+module.exports = {
+  createOrderSchema,
+  listOrdersQuerySchema,
+  adminListOrdersQuerySchema,
+  updateStatusSchema,
+  ORDER_STATUSES,
+};

@@ -3,10 +3,11 @@ const { AppError } = require('./errors');
 
 /**
  * Small fetch wrapper for service-to-service calls.
- * Forwards the caller's JWT so downstream services can authenticate the user.
+ * Forwards the caller's JWT so downstream services can authenticate the user,
+ * or sends the shared internal key for /internal service-to-service endpoints.
  * Errors carry `upstreamStatus` so callers can react to e.g. a 404.
  */
-async function request(baseUrl, path, { method = 'GET', token, body } = {}) {
+async function request(baseUrl, path, { method = 'GET', token, internal = false, body } = {}) {
   let res;
   try {
     res = await fetch(`${baseUrl}${path}`, {
@@ -14,6 +15,7 @@ async function request(baseUrl, path, { method = 'GET', token, body } = {}) {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(internal ? { 'X-Internal-Key': env.internalApiKey } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(env.requestTimeoutMs),

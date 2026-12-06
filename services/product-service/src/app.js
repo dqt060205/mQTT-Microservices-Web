@@ -6,6 +6,7 @@ const env = require('./config/env');
 const prisma = require('./lib/prisma');
 const { createProductRouter } = require('./routes/product.routes');
 const { createCategoryRouter } = require('./routes/category.routes');
+const { createInternalRouter } = require('./routes/internal.routes');
 const { notFound, errorHandler } = require('./middlewares/error');
 
 function createApp({ productService, categoryService }) {
@@ -28,6 +29,7 @@ function createApp({ productService, categoryService }) {
 
   app.use('/api/products', createProductRouter(productService));
   app.use('/api/categories', createCategoryRouter(categoryService));
+  app.use('/internal', createInternalRouter(productService));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -132,3 +132,46 @@ test('unknown routes return the standard error body', async () => {
   assert.equal(res.status, 404);
   assert.equal(res.body.error.code, 'ROUTE_NOT_FOUND');
 });
+
+test('internal refund needs the internal key and refunds once', async () => {
+  const internalApp = buildApp({
+    prisma,
+    jwtSecret: SECRET,
+    config,
+    logger: { error() {} },
+    corsOrigin: '',
+    internalApiKey: 'internal-test-key'
+  });
+  const internalServer = await new Promise((resolve) => {
+    const s = internalApp.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  const internalBase = 'http://127.0.0.1:' + internalServer.address().port;
+
+  try {
+    const paid = await call('POST', '/api/payments', { token: userToken, body: { orderId: 'o-internal', amount: 25 } });
+    assert.equal(paid.body.status, 'SUCCESS');
+    const url = internalBase + '/internal/payments/' + paid.body.id + '/refund';
+
+    const noKey = await fetch(url, { method: 'POST' });
+    assert.equal(noKey.status, 401);
+
+    const wrongKey = await fetch(url, { method: 'POST', headers: { 'X-Internal-Key': 'nope' } });
+    assert.equal(wrongKey.status, 401);
+
+    const ok = await fetch(url, { method: 'POST', headers: { 'X-Internal-Key': 'internal-test-key' } });
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).status, 'REFUNDED');
+
+    const again = await fetch(url, { method: 'POST', headers: { 'X-Internal-Key': 'internal-test-key' } });
+    assert.equal(again.status, 200);
+  } finally {
+    await new Promise((resolve) => internalServer.close(resolve));
+  }
+});
+
+test('internal refund is off when no internal key is configured', async () => {
+  const res = await call('POST', '/internal/payments/3f2b8c1e-6a4d-4e0b-9d57-1c2a3b4c5d6e/refund', {
+    headers: { 'X-Internal-Key': '' }
+  });
+  assert.equal(res.status, 503);
+});

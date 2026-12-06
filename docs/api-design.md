@@ -245,7 +245,9 @@ Tất cả endpoint cần token. Người dùng chỉ thấy đơn của chính 
 | POST | `/api/orders` | Đặt hàng từ giỏ hiện tại (checkout) |
 | GET | `/api/orders` | Danh sách đơn của tôi |
 | GET | `/api/orders/:id` | Chi tiết một đơn |
-| PATCH | `/api/orders/:id/cancel` | Hủy đơn |
+| PATCH | `/api/orders/:id/cancel` | Hủy đơn (Admin hủy được mọi đơn) |
+| GET | `/api/orders/all` | **Admin.** Danh sách đơn của mọi người dùng |
+| PATCH | `/api/orders/:id/status` | **Admin.** Chuyển trạng thái `SHIPPED` / `DELIVERED` |
 
 ### POST `/api/orders`
 
@@ -257,7 +259,7 @@ Body: thông tin giao hàng.
 | `shippingPhone` | 8–20 ký tự |
 | `shippingAddress` | 5–255 ký tự |
 
-Tiến trình xử lý (xem sơ đồ trong `architechture.md`): đọc giỏ hàng → kiểm tra từng sản phẩm (còn tồn tại, đủ tồn kho) và chụp lại giá → tạo đơn `PENDING` → gọi payment-service → cập nhật `PAID` hoặc `PAYMENT_FAILED` → nếu thanh toán thành công thì xóa giỏ hàng.
+Tiến trình xử lý (xem sơ đồ trong `architechture.md`): đọc giỏ hàng → kiểm tra từng sản phẩm (còn tồn tại, đủ tồn kho) và chụp lại giá → **trừ tồn kho** qua product-service (tất cả dòng hoặc không dòng nào) → tạo đơn `PENDING` → gọi payment-service → cập nhật `PAID` hoặc `PAYMENT_FAILED` (thất bại thì **trả lại tồn kho**) → nếu thanh toán thành công thì xóa giỏ hàng.
 
 `201` trả về đơn hàng đã cập nhật (kể cả khi thanh toán thất bại, lúc đó `status = "PAYMENT_FAILED"`):
 
@@ -280,7 +282,18 @@ Query: `page` (1), `limit` (10, tối đa 50), `status` (một trong các trạn
 
 ### PATCH `/api/orders/:id/cancel`
 
-Chỉ hủy được đơn ở trạng thái `PENDING`, `PAYMENT_FAILED`, `PAID`; trạng thái khác trả `409`. **Hiện chưa hoàn tiền** khi hủy đơn đã thanh toán (xem mục 10).
+Chỉ hủy được đơn ở trạng thái `PENDING`, `PAYMENT_FAILED`, `PAID`; trạng thái khác trả `409`.
+
+- Đơn `PAID`: order-service gọi hoàn tiền qua payment-service trước. Hoàn tiền thất bại thì đơn **giữ nguyên `PAID`** và trả `502`.
+- Đơn `PENDING` hoặc `PAID`: tồn kho được trả lại cho product-service.
+
+### GET `/api/orders/all` (Admin)
+
+Query giống `GET /api/orders`, thêm `userId` để lọc theo người dùng. User thường nhận `403`.
+
+### PATCH `/api/orders/:id/status` (Admin)
+
+Body: `{ "status": "SHIPPED" }` hoặc `{ "status": "DELIVERED" }`. Chỉ cho phép `PAID` → `SHIPPED` → `DELIVERED`; nhảy bước hoặc trạng thái khác trả `409`, giá trị khác trả `400`.
 
 ### Trạng thái đơn hàng
 
@@ -290,7 +303,8 @@ Chỉ hủy được đơn ở trạng thái `PENDING`, `PAYMENT_FAILED`, `PAID`
 | `PAID` | Thanh toán thành công |
 | `PAYMENT_FAILED` | Thanh toán thất bại hoặc payment-service không phản hồi |
 | `CANCELLED` | Đã hủy |
-| `SHIPPED`, `DELIVERED` | Có trong enum nhưng chưa có API nào chuyển sang các trạng thái này |
+| `SHIPPED` | Đã giao cho đơn vị vận chuyển (Admin chuyển từ `PAID`) |
+| `DELIVERED` | Đã giao tới khách (Admin chuyển từ `SHIPPED`) |
 
 ---
 
@@ -300,10 +314,11 @@ Thanh toán **mô phỏng**: không gọi ngân hàng hay cổng thanh toán nà
 
 | Method | Đường dẫn | Quyền | Mô tả |
 |---|---|---|---|
-| POST | `/api/payments` | User | Tạo một lần thanh toán |
+| POST | `/api/payments` | Nội bộ (order-service) | Tạo một lần thanh toán. Gateway chặn từ bên ngoài (`403`) |
 | GET | `/api/payments` | User (của mình) / Admin (tất cả) | Danh sách, lọc theo `orderId`, `limit`, `offset` |
 | GET | `/api/payments/:id` | Chủ sở hữu / Admin | Chi tiết (người khác nhận 404) |
 | POST | `/api/payments/:id/refund` | Admin | Hoàn tiền (`SUCCESS` → `REFUNDED`) |
+| POST | `/internal/payments/:id/refund` | Nội bộ (`X-Internal-Key`) | Hoàn tiền khi order-service hủy đơn `PAID`. Gateway không định tuyến `/internal` |
 
 ### POST `/api/payments`
 
@@ -394,11 +409,11 @@ Các endpoint này **không nằm dưới `/api`** nên nginx của frontend kh�
 | Xem sản phẩm, danh mục, bài hướng dẫn đã xuất bản | ✔ | ✔ | ✔ |
 | Tạo, sửa, xóa sản phẩm, danh mục, bài hướng dẫn | | | ✔ |
 | Giỏ hàng | | ✔ (của mình) | ✔ (của mình) |
-| Đặt hàng, xem, hủy đơn | | ✔ (của mình) | ✔ (của mình)* |
+| Đặt hàng, xem, hủy đơn | | ✔ (của mình) | ✔ (tất cả)* |
 | Tạo thanh toán, xem thanh toán | | ✔ (của mình) | ✔ (tất cả) |
 | Hoàn tiền | | | ✔ |
 
-\* Thiết kế cho phép Admin xem mọi đơn qua `GET /api/orders/:id`, nhưng xem mục 10.
+\* Admin xem mọi đơn qua `GET /api/orders/all` và `GET /api/orders/:id`, hủy được mọi đơn, và chuyển trạng thái `SHIPPED` / `DELIVERED`.
 
 ## 10. Giới hạn đã biết và việc cần làm
 
@@ -406,10 +421,10 @@ Danh sách này phản ánh đúng code hiện tại, để báo cáo và các b
 
 1. **Định dạng lỗi chưa thống nhất** (mục 1.6). Nên chốt một chuẩn, ví dụ `{ success, message, error: { code, message, details } }` như payment-service.
 2. **Kiểu dữ liệu tiền chưa thống nhất:** `product.price` là chuỗi, nơi khác là số.
-3. **Admin chưa xem được đơn của người khác:** token mang `role: "ADMIN"` (chữ hoa) nhưng order-service so sánh với `'admin'`. Sửa bằng cách chuẩn hóa chữ thường trong `order-service/src/middlewares/auth.js`. Hiện cũng chưa có API liệt kê toàn bộ đơn cho Admin.
-4. **Hủy đơn đã thanh toán chưa hoàn tiền** (có `TODO` trong order-service). Cần order-service gọi `POST /api/payments/:id/refund`.
-5. **Tồn kho không bị trừ khi đặt hàng** và chưa có endpoint trừ kho trong product-service.
-6. **`POST /api/payments` mở công khai qua gateway:** bất kỳ người dùng đăng nhập nào cũng gọi được, không chỉ order-service. Nên dùng khóa nội bộ giữa các service hoặc không route endpoint này ra ngoài.
+3. ~~Admin chưa xem được đơn của người khác~~ — đã sửa: so sánh `role === 'ADMIN'`, thêm `GET /api/orders/all`.
+4. ~~Hủy đơn đã thanh toán chưa hoàn tiền~~ — đã sửa: order-service gọi `/internal/payments/:id/refund`.
+5. ~~Tồn kho không bị trừ khi đặt hàng~~ — đã sửa: product-service có `/internal/products/stock/reserve` và `/release`.
+6. ~~`POST /api/payments` mở công khai qua gateway~~ — gateway đã chặn (`403 PAYMENT_CREATION_FORBIDDEN`); lời gọi nội bộ khác dùng `INTERNAL_API_KEY`.
 7. **Chưa có API admin để xem bài hướng dẫn chưa xuất bản** (các GET chỉ trả bài đã xuất bản).
-8. **Trạng thái `SHIPPED` và `DELIVERED`** chưa có API chuyển trạng thái.
+8. ~~Trạng thái `SHIPPED` và `DELIVERED` chưa có API~~ — đã thêm `PATCH /api/orders/:id/status` (Admin).
 9. **Chưa có `/api/v1`:** API chưa đánh phiên bản. Chưa có tài liệu OpenAPI, nên bổ sung để dùng với Swagger UI và Postman.

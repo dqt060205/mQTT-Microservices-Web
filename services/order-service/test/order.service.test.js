@@ -14,9 +14,9 @@ const PRODUCTS = {
   p2: { id: 'p2', name: 'DHT22', price: 79000.5, stock: 1 },
 };
 
-function setup({ cartItems, pay } = {}) {
+function setup({ cartItems, pay, refund, reserveStock } = {}) {
   const prisma = createFakePrisma();
-  const state = { cartCleared: 0 };
+  const state = { cartCleared: 0, reserved: [], released: [], refunded: [] };
   const service = createOrderService({
     prisma,
     cartClient: {
@@ -28,8 +28,13 @@ function setup({ cartItems, pay } = {}) {
         if (!PRODUCTS[id]) throw Object.assign(new Error('not found'), { upstreamStatus: 404 });
         return PRODUCTS[id];
       },
+      reserveStock: reserveStock ?? (async (items) => { state.reserved.push(items); }),
+      releaseStock: async (items) => { state.released.push(items); },
     },
-    paymentClient: { pay: pay ?? (async () => ({ id: 'pay-1', status: 'SUCCESS' })) },
+    paymentClient: {
+      pay: pay ?? (async () => ({ id: 'pay-1', status: 'SUCCESS' })),
+      refund: refund ?? (async (id) => { state.refunded.push(id); return { id, status: 'REFUNDED' }; }),
+    },
     logger: { error() {} },
   });
   return { service, prisma, state };
@@ -87,7 +92,7 @@ test('keeps the order as PAYMENT_FAILED when payment-service is down', async () 
 test('cancels an eligible order', async () => {
   const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
   const { id } = await create(service);
-  const cancelled = await service.cancelOrder({ id, userId: 'u1', role: 'user' });
+  const cancelled = await service.cancelOrder({ id, userId: 'u1', role: 'USER' });
   assert.equal(cancelled.status, 'CANCELLED');
 });
 
@@ -95,12 +100,130 @@ test('refuses to cancel a shipped order', async () => {
   const { service, prisma } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
   const { id } = await create(service);
   prisma.orders[0].status = 'SHIPPED';
-  await assert.rejects(service.cancelOrder({ id, userId: 'u1', role: 'user' }), { status: 409 });
+  await assert.rejects(service.cancelOrder({ id, userId: 'u1', role: 'USER' }), { status: 409 });
 });
 
 test("hides other users' orders", async () => {
   const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
   const { id } = await create(service);
-  await assert.rejects(service.getOrder({ id, userId: 'u2', role: 'user' }), { status: 404 });
-  assert.ok(await service.getOrder({ id, userId: 'u2', role: 'admin' }));
+  await assert.rejects(service.getOrder({ id, userId: 'u2', role: 'USER' }), { status: 404 });
+  assert.ok(await service.getOrder({ id, userId: 'u2', role: 'ADMIN' }));
+});
+
+// --- stock -------------------------------------------------------------------
+
+test('reserves stock for every line when the order is placed', async () => {
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 2 }, { productId: 'p2', quantity: 1 }],
+  });
+  await create(service);
+  assert.deepEqual(state.reserved, [[{ productId: 'p1', quantity: 2 }, { productId: 'p2', quantity: 1 }]]);
+  assert.deepEqual(state.released, []);
+});
+
+test('creates no order when product-service refuses the reservation', async () => {
+  const { service, prisma } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    reserveStock: async () => { throw Object.assign(new Error('Not enough stock for "ESP32 DevKit"'), { status: 409 }); },
+  });
+  await assert.rejects(create(service), { status: 409 });
+  assert.equal(prisma.orders.length, 0);
+});
+
+test('gives stock back when the payment fails', async () => {
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 3 }],
+    pay: async () => ({ id: 'pay-2', status: 'FAILED' }),
+  });
+  const order = await create(service);
+  assert.equal(order.status, 'PAYMENT_FAILED');
+  assert.deepEqual(state.released, [[{ productId: 'p1', quantity: 3 }]]);
+});
+
+// --- cancel and refund -------------------------------------------------------
+
+test('cancelling a PAID order refunds it and gives the stock back', async () => {
+  const { service, state } = setup({ cartItems: [{ productId: 'p1', quantity: 2 }] });
+  const { id } = await create(service);
+  const cancelled = await service.cancelOrder({ id, userId: 'u1', role: 'USER' });
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.deepEqual(state.refunded, ['pay-1']);
+  assert.deepEqual(state.released, [[{ productId: 'p1', quantity: 2 }]]);
+});
+
+test('keeps the order PAID when the refund fails', async () => {
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    refund: async () => { throw new Error('payment-service down'); },
+  });
+  const { id } = await create(service);
+  await assert.rejects(service.cancelOrder({ id, userId: 'u1', role: 'USER' }), { status: 502 });
+  assert.equal((await service.getOrder({ id, userId: 'u1', role: 'USER' })).status, 'PAID');
+  assert.deepEqual(state.released, []);
+});
+
+test('cancelling a PAYMENT_FAILED order neither refunds nor releases stock twice', async () => {
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    pay: async () => ({ id: 'pay-2', status: 'FAILED' }),
+  });
+  const { id } = await create(service);
+  await service.cancelOrder({ id, userId: 'u1', role: 'USER' });
+  assert.deepEqual(state.refunded, []);
+  assert.equal(state.released.length, 1); // only the release from the failed payment
+});
+
+test('refunds the charge when the order was cancelled while paying', async () => {
+  let service;
+  const ctx = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    pay: async ({ orderId }) => {
+      await service.cancelOrder({ id: orderId, userId: 'u1', role: 'USER' });
+      return { id: 'pay-9', status: 'SUCCESS' };
+    },
+  });
+  service = ctx.service;
+  const order = await create(service);
+  assert.equal(order.status, 'CANCELLED');
+  assert.deepEqual(ctx.state.refunded, ['pay-9']);
+  assert.equal(ctx.state.released.length, 1);
+  assert.equal(ctx.state.cartCleared, 0);
+});
+
+test('an admin can cancel any order', async () => {
+  const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
+  const { id } = await create(service);
+  const cancelled = await service.cancelOrder({ id, userId: 'admin-1', role: 'ADMIN' });
+  assert.equal(cancelled.status, 'CANCELLED');
+});
+
+// --- admin -------------------------------------------------------------------
+
+test('admin list returns every user\'s orders, filtered by user and status', async () => {
+  const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
+  await service.createOrder({ userId: 'u1', token: 't', shipping });
+  await service.createOrder({ userId: 'u2', token: 't', shipping });
+  const all = await service.listOrders({ page: 1, limit: 10 });
+  assert.equal(all.pagination.total, 2);
+  const onlyU2 = await service.listOrders({ page: 1, limit: 10, userId: 'u2' });
+  assert.deepEqual(onlyU2.data.map((o) => o.userId), ['u2']);
+  const cancelled = await service.listOrders({ page: 1, limit: 10, status: 'CANCELLED' });
+  assert.equal(cancelled.pagination.total, 0);
+});
+
+test('admin moves an order PAID -> SHIPPED -> DELIVERED', async () => {
+  const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
+  const { id } = await create(service);
+  assert.equal((await service.updateStatus({ id, status: 'SHIPPED' })).status, 'SHIPPED');
+  assert.equal((await service.updateStatus({ id, status: 'DELIVERED' })).status, 'DELIVERED');
+});
+
+test('refuses status changes that skip a step', async () => {
+  const { service } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    pay: async () => ({ id: 'pay-2', status: 'FAILED' }),
+  });
+  const { id } = await create(service);
+  await assert.rejects(service.updateStatus({ id, status: 'SHIPPED' }), { status: 409 });
+  await assert.rejects(service.updateStatus({ id: 'missing', status: 'SHIPPED' }), { status: 404 });
 });
