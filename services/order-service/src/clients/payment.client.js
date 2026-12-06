@@ -9,4 +9,12 @@ const pay = ({ orderId, amount }, token) =>
     body: { orderId, amount },
   });
 
-module.exports = { pay };
+// Internal (X-Internal-Key): POST /internal/payments/:id/refund -> { id, status: "REFUNDED" }
+// Safe to repeat: an already refunded payment is returned as is.
+const refund = (paymentId) =>
+  request(env.paymentServiceUrl, `/internal/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: 'POST',
+    internal: true,
+  });
+
+module.exports = { pay, refund };

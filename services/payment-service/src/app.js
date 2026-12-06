@@ -7,6 +7,7 @@ import { createPaymentService } from './services/payment.service.js';
 import { createPaymentController } from './controllers/payment.controller.js';
 import { createPaymentRouter } from './routes/payment.routes.js';
 import { createAuth } from './middleware/auth.js';
+import { createInternalAuth } from './middleware/internal.js';
 import { requestContext } from './middleware/request-context.js';
 import { notFound } from './middleware/not-found.js';
 import { errorHandler } from './middleware/error-handler.js';
@@ -47,7 +48,8 @@ export function buildApp({
   config = loadPaymentConfig(),
   provider,
   logger = console,
-  corsOrigin = process.env.CORS_ORIGIN
+  corsOrigin = process.env.CORS_ORIGIN,
+  internalApiKey = process.env.INTERNAL_API_KEY
 }) {
   const paymentProvider =
     provider ??
@@ -90,6 +92,14 @@ export function buildApp({
   );
 
   app.use('/api/payments', createPaymentRouter({ controller, auth }));
+
+  // Service-to-service: order-service refunds the payment of a cancelled PAID order.
+  // Not routed by the gateway, and protected by the shared internal key.
+  app.post(
+    '/internal/payments/:id/refund',
+    createInternalAuth({ internalApiKey }),
+    controller.refund
+  );
 
   app.use(notFound);
   app.use(errorHandler);

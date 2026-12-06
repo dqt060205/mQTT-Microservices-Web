@@ -39,6 +39,15 @@ Microservice quản lý thiết bị, linh kiện IoT và danh mục sản phẩ
 | PATCH | `/api/categories/:id` | Admin | Cập nhật danh mục |
 | DELETE | `/api/categories/:id` | Admin | Xóa danh mục rỗng (báo lỗi 409 nếu còn sản phẩm) |
 
+### Nội bộ (chỉ order-service gọi, gateway không định tuyến `/internal`)
+
+Cần header `X-Internal-Key` bằng biến `INTERNAL_API_KEY` (giống order-service). Không đặt biến này thì các endpoint trả `503`.
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/internal/products/stock/reserve` | Body `{ "items": [{ "productId", "quantity" }] }`. Trừ kho cho mọi dòng hoặc không dòng nào; thiếu hàng trả `409`, `204` khi thành công |
+| POST | `/internal/products/stock/release` | Cùng body. Cộng lại kho (thanh toán thất bại, hủy đơn) |
+
 ---
 
 ## 2. Dữ liệu mẫu (Request & Response)

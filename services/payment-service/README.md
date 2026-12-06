@@ -14,6 +14,7 @@ Demo payment microservice for the mQTT marketplace.
 | `GET` | `/api/payments` | user (own) / admin (all) | `?orderId=&limit=&offset=` |
 | `GET` | `/api/payments/:id` | owner / admin | Others get `404`. |
 | `POST` | `/api/payments/:id/refund` | admin only | `SUCCESS` -> `REFUNDED`. Repeating it is safe. |
+| `POST` | `/internal/payments/:id/refund` | order-service (`X-Internal-Key`) | Same refund, called when a PAID order is cancelled. Not routed by the gateway. |
 | `GET` | `/health`, `/ready` | public | Liveness / DB readiness. |
 
 ### Contract with order-service
@@ -50,7 +51,8 @@ Write another provider with the same shape as `demo.provider.js` (`name`, `charg
 
 ## Known limits (on purpose, for the demo)
 
-- `POST /api/payments` and the refund are meant to be called by order-service. Today any logged-in user can call `POST /api/payments` through the gateway; the later hardening step is an internal service credential (or not routing it publicly).
+- `POST /api/payments` is meant to be called by order-service. The gateway blocks it from outside (`403 PAYMENT_CREATION_FORBIDDEN`), so only services on the Docker backend network can reach it.
+- Refunds for cancelled orders go through `/internal/payments/:id/refund`, which needs the shared `INTERNAL_API_KEY` (same value in order-service). Without the key set, that endpoint answers `503`.
 - The provider is called inside the DB transaction (that is what makes the lock effective). A slow real gateway needs the PENDING-then-webhook flow instead.
 
 ## Run

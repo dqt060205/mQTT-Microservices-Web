@@ -135,7 +135,7 @@ export function createPaymentService({ prisma, provider, logger = console }) {
     };
   }
 
-  /** Admin only (enforced by the route). Later order-service will call this when a PAID order is cancelled. */
+  /** Admin route, and the internal route order-service calls when a PAID order is cancelled. */
   async function refundPayment({ id }) {
     const payment = await prisma.payment.findUnique({ where: { id } });
 

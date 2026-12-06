@@ -4,6 +4,10 @@ if (!env.jwtSecret) {
   console.error('JWT_SECRET is required (see .env.example)');
   process.exit(1);
 }
+if (!env.internalApiKey) {
+  console.error('INTERNAL_API_KEY is required to reserve stock and refund payments (see .env.example)');
+  process.exit(1);
+}
 
 const prisma = require('./lib/prisma');
 const cartClient = require('./clients/cart.client');

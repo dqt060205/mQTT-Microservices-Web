@@ -7,5 +7,7 @@ module.exports = {
   cartServiceUrl: process.env.CART_SERVICE_URL || 'http://localhost:3003',
   productServiceUrl: process.env.PRODUCT_SERVICE_URL || 'http://localhost:3002',
   paymentServiceUrl: process.env.PAYMENT_SERVICE_URL || 'http://localhost:3005',
+  // Shared secret for /internal calls to product-service (stock) and payment-service (refund)
+  internalApiKey: process.env.INTERNAL_API_KEY || '',
   requestTimeoutMs: Number(process.env.REQUEST_TIMEOUT_MS) || 5000,
 };
