@@ -210,6 +210,39 @@ describe('API Gateway Full Test Suite', () => {
     assert.ok(res.headers.get('access-control-allow-headers').includes('Idempotency-Key'));
   });
 
+  test('CSRF protection rejects POST from untrusted Origin and allows trusted Origin', async () => {
+    const evilRes = await fetch(`${gatewayUrl}/api/orders`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://evil-attacker.example',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ shippingName: 'Attacker' }),
+    });
+    assert.equal(evilRes.status, 403);
+    const evilData = await evilRes.json();
+    assert.equal(evilData.error.code, 'CSRF_ORIGIN_DENIED');
+
+    const okRes = await fetch(`${gatewayUrl}/api/orders`, {
+      method: 'POST',
+      headers: {
+        Origin: 'http://localhost:5173',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ shippingName: 'Valid User' }),
+    });
+    assert.equal(okRes.status, 200);
+  });
+
+  test('Gateway never exposes /internal service routes', async () => {
+    const res = await fetch(`${gatewayUrl}/internal/products/stock/reserve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: [] }),
+    });
+    assert.equal(res.status, 404);
+  });
+
   test('Gateway assigns and forwards X-Request-Id', async () => {
     // 1. Without incoming X-Request-Id (Gateway generates UUID)
     const res1 = await fetch(`${gatewayUrl}/health`);

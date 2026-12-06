@@ -5,7 +5,8 @@ dotenv.config();
 export const config = {
   port: parseInt(process.env.PORT, 10) || 8080,
   nodeEnv: process.env.NODE_ENV || 'development',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin:
+    process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:8081,http://localhost:3000',
   trustProxy:
     process.env.TRUST_PROXY !== undefined
       ? !isNaN(Number(process.env.TRUST_PROXY))

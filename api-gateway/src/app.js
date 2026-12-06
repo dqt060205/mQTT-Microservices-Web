@@ -5,7 +5,7 @@ import { config } from './config/env.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
 import { buildCorsMiddleware } from './middleware/cors.js';
 import { rateLimiter, authRateLimiter } from './middleware/rate-limiter.js';
-import { blockPublicPaymentCreate } from './middleware/security.js';
+import { verifyCsrfOrigin, blockPublicPaymentCreate } from './middleware/security.js';
 import { notFoundHandler, errorHandler } from './middleware/error-handler.js';
 import { createServiceProxy } from './services/proxy.js';
 import gatewayRoutes from './routes/gateway.routes.js';
@@ -29,6 +29,9 @@ export function createApp() {
 
   // Cấu hình CORS cho frontend
   app.use(buildCorsMiddleware());
+
+  // Kiểm tra Origin/Referer cho các request thay đổi dữ liệu (CSRF protection)
+  app.use(verifyCsrfOrigin);
 
   // Ghi log request
   if (config.nodeEnv !== 'test') {

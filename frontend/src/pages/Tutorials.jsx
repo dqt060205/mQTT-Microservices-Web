@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import api from '../api';
 import Pagination from '../components/Pagination.jsx';
 import { youtubeThumb } from '../components/YouTubeEmbed.jsx';
+import { safeHttpUrl } from '../utils/sanitize.js';
 import '../starter.css';
 
 const TOPICS = ['ESP32', 'Arduino', 'Cảm biến', 'Điều khiển', 'Không dây', 'Hiển thị', 'STM32 & Pico'];
@@ -61,7 +62,7 @@ export default function Tutorials() {
 
       <div className="tut-grid">
         {result?.items.map((t) => {
-          const thumb = t.imageUrl || youtubeThumb(t.videoUrl);
+          const thumb = safeHttpUrl(t.imageUrl) || youtubeThumb(t.videoUrl);
           return (
             <Link key={t.id} to={`/tutorials/${t.slug}`} className="tut-card">
               {thumb ? <img src={thumb} alt="" loading="lazy" /> : <div className="tut-noimg" aria-hidden="true">📘</div>}

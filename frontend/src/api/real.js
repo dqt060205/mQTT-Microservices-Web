@@ -1,4 +1,5 @@
 import { getToken } from './token';
+import { sanitizeText } from '../utils/sanitize.js';
 
 const BASE = import.meta.env.VITE_API_URL || '/api';
 
@@ -53,8 +54,12 @@ export const login = async (email, password) => {
   return { token, user: toUser(user) };
 };
 export const register = async ({ name, email, password }) => {
-  await request('/users/register', { method: 'POST', body: { fullName: name, email, password }, auth: false });
-  return login(email, password);
+  await request('/users/register', {
+    method: 'POST',
+    body: { fullName: sanitizeText(name), email: sanitizeText(email), password },
+    auth: false,
+  });
+  return login(sanitizeText(email), password);
 };
 export const me = async () => toUser(unwrap(await request('/users/me')));
 
@@ -129,12 +134,12 @@ export const getTutorialBySlug = (slug) => request(`/tutorials/slug/${encodeURIC
 
 // ---- product admin (the backend only accepts these from an ADMIN token) ----
 const toPayload = (f) => ({
-  name: f.name.trim(),
-  sku: f.sku.trim(),
-  description: f.description.trim(),
+  name: sanitizeText(f.name),
+  sku: sanitizeText(f.sku),
+  description: sanitizeText(f.description),
   price: Number(f.price),
   stock: Number(f.stock),
-  imageUrl: f.imageUrl.trim() || null,
+  imageUrl: sanitizeText(f.imageUrl) || null,
   categoryId: f.categoryId || null,
 });
 export const createProduct = async (form) =>
@@ -163,6 +168,14 @@ export const updateCartItem = (itemId, quantity) =>
 export const removeCartItem = (itemId) => request(`/cart/items/${itemId}`, { method: 'DELETE' });
 
 // ---- orders (order-service) ----
-export const createOrder = (shipping) => request('/orders', { method: 'POST', body: shipping });
+export const createOrder = (shipping) =>
+  request('/orders', {
+    method: 'POST',
+    body: {
+      shippingName: sanitizeText(shipping.shippingName),
+      shippingPhone: sanitizeText(shipping.shippingPhone),
+      shippingAddress: sanitizeText(shipping.shippingAddress),
+    },
+  });
 export const listOrders = async () => toList(await request('/orders?limit=50'));
 export const cancelOrder = (id) => request(`/orders/${id}/cancel`, { method: 'PATCH' });

@@ -230,7 +230,7 @@ sequenceDiagram
   participant SV as service bất kỳ
 
   FE->>US: POST /api/users/login
-  US-->>FE: JWT (HS256, 7 ngày, chứa sub và role)
+  US-->>FE: JWT (HS256, 1 giờ mặc định, chứa sub và role)
   FE->>SV: request kèm Authorization Bearer JWT
   SV->>SV: kiểm tra chữ ký bằng JWT_SECRET
   SV-->>FE: kết quả theo quyền
@@ -305,17 +305,18 @@ Chi tiết các nâng cấp xem tại [`security-plan.md`](security-plan.md).
 | Chỉ một cổng vào, service và DB nằm trong mạng nội bộ | Đã có |
 | Mỗi service một database và một role Postgres riêng | Đã có |
 | Mật khẩu băm bcrypt, JWT HS256 có hạn | Đã có |
-| Validate đầu vào bằng schema (zod, hoặc validator riêng ở payment); lọc `imageUrl` `http(s)://` | Đã có |
+| Validate đầu vào bằng schema (zod, hoặc validator riêng ở payment); lọc URL `http(s)://` + `DOMPurify` ở frontend | Đã có |
 | Truy vấn qua Prisma (tham số hóa), tránh SQL injection | Đã có |
 | `helmet` trên gateway và các service | Đã có |
 | Giới hạn tần suất ở gateway, tính theo IP khách (`TRUST_PROXY`) | Đã có |
 | Container chạy user `node`, không chạy root; image không chứa `.env` | Đã có |
 | Payment: khóa idempotency, khóa advisory, giới hạn body 10 kB | Đã có |
 | Giới hạn riêng cho `/login`, `/register` (chống dò mật khẩu) | Đã có (`api-gateway`) |
-| Header bảo mật cơ bản cho nginx (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `server_tokens off`) | Đã có (`frontend`) |
-| Ghim chặt thuật toán `HS256` ở mọi service | Đã có (cả 6 service) |
+| Chống CSRF server-side (kiểm tra `Origin`/`Referer` cho `POST/PUT/PATCH/DELETE`) & CORS whitelist chặt chẽ | Đã có (`api-gateway` & các service) |
+| Header bảo mật nginx (`CSP`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `server_tokens off`) | Đã có (`frontend`) |
+| Ghim chặt thuật toán `HS256` & Access Token ngắn hạn (`1h`) | Đã có (cả 6 service & `user-service`) |
 | Kiểm tra `isActive` và ẩn `passwordHash` ở `user-service` | Đã có |
-| Chặn `POST /api/payments` công khai tại `api-gateway` | Đã có |
+| Chặn `POST /api/payments` công khai tại `api-gateway`; bảo vệ `/internal/*` bằng `INTERNAL_API_KEY` | Đã có |
 | Chống dò email khi đăng ký, khóa nội bộ giữa các service, JWT RS256 | Kế hoạch (Production mở rộng) |
 | Chống DDoS tầng mạng (Cloudflare, firewall) | Kế hoạch |
 

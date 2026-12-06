@@ -2,7 +2,16 @@ const { z } = require('zod');
 const { slugify } = require('../utils/slug');
 
 const difficultySchema = z.enum(['Beginner', 'Intermediate', 'Advanced']);
-const nullableUrl = z.string().trim().url('Invalid URL').nullable().optional().or(z.literal(''));
+const nullableUrl = z
+  .string()
+  .trim()
+  .url('Invalid URL')
+  .refine((value) => /^https?:\/\//i.test(value), {
+    message: 'URL must use http or https protocol',
+  })
+  .nullable()
+  .optional()
+  .or(z.literal(''));
 
 const createTutorialSchema = z
   .object({
