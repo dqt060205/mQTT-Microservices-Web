@@ -1,8 +1,10 @@
 import jwt from 'jsonwebtoken';
 
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1h';
+
 export function signToken(payload) {
   return jwt.sign(payload, process.env.JWT_SECRET, {
-    expiresIn: '7d',
+    expiresIn: JWT_EXPIRES_IN,
     algorithm: 'HS256'
   });
 }

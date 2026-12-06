@@ -1,6 +1,17 @@
 import cors from 'cors';
 import { config } from '../config/env.js';
 
+export function getAllowedOrigins() {
+  const originSetting = config.corsOrigin.trim();
+  if (!originSetting || originSetting === '*') {
+    return [];
+  }
+  return originSetting
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+}
+
 export function buildCorsMiddleware() {
   const originSetting = config.corsOrigin.trim();
 
@@ -13,23 +24,21 @@ export function buildCorsMiddleware() {
     'X-Request-Id',
   ];
 
-  if (!originSetting || originSetting === '*') {
+  // Không bao giờ mở wildcard '*' kèm credentials: true
+  if (originSetting === '*') {
     return cors({
-      origin: true,
-      credentials: true,
+      origin: '*',
+      credentials: false,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: standardAllowedHeaders,
     });
   }
 
-  const allowedOrigins = originSetting
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = getAllowedOrigins();
 
   return cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+      // Cho phép request không mang Origin (curl, mobile app, service-to-service)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }

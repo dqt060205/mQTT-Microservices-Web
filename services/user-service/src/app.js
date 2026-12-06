@@ -4,14 +4,28 @@ import helmet from 'helmet';
 import userRoutes from './routes/user.routes.js';
 import prisma from './config/prisma.js';
 
+function buildCorsOptions() {
+  const configured = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:8081,http://localhost:3000').trim();
+  if (configured === '*') {
+    return { origin: '*', credentials: false };
+  }
+  const allowedOrigins = configured.split(',').map((o) => o.trim()).filter(Boolean);
+  return {
+    credentials: true,
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    }
+  };
+}
+
 const app = express();
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*',
-  credentials: true
-}));
+app.use(cors(buildCorsOptions()));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/', (_req, res) => {

@@ -9,6 +9,17 @@ import { signToken } from '../utils/jwt.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function isValidHttpUrl(value) {
+  if (value === null || value === undefined || value === '') return true;
+  if (typeof value !== 'string') return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function validationError(res, message) {
   return res.status(400).json({
     success: false,
@@ -30,8 +41,11 @@ export async function register(req, res) {
   if (!EMAIL_REGEX.test(normalizedEmail)) {
     return validationError(res, 'email must be a valid email address');
   }
-  if (String(password).length < 6) {
-    return validationError(res, 'password must be at least 6 characters');
+  if (String(password).length < 8) {
+    return validationError(res, 'password must be at least 8 characters');
+  }
+  if (!isValidHttpUrl(avatarUrl)) {
+    return validationError(res, 'avatarUrl must use http or https protocol');
   }
 
   const existingUser = await findUserByEmail(normalizedEmail);
@@ -152,6 +166,10 @@ export async function getMe(req, res) {
 
 export async function updateMe(req, res) {
   const { fullName, phone, avatarUrl } = req.body ?? {};
+
+  if (avatarUrl !== undefined && !isValidHttpUrl(avatarUrl)) {
+    return validationError(res, 'avatarUrl must use http or https protocol');
+  }
 
   const existing = await getUserById(req.user.sub);
   if (!existing) {

@@ -6,6 +6,7 @@ import AddToCartButton from '../components/AddToCartButton.jsx';
 import { useAddToCart } from '../context/CartContext.jsx';
 import YouTubeEmbed, { youtubeThumb } from '../components/YouTubeEmbed.jsx';
 import { categoryOf, formatPrice, stars } from '../utils/format.js';
+import { safeHttpUrl } from '../utils/sanitize.js';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -87,7 +88,7 @@ export default function ProductDetail() {
           )}
           <div className="tutorial-list">
             {tutorials.map((t) => {
-              const thumb = t.imageUrl || youtubeThumb(t.videoUrl);
+              const thumb = safeHttpUrl(t.imageUrl) || youtubeThumb(t.videoUrl);
               const body = (
                 <>
                   {thumb && <img className="tutorial-thumb" src={thumb} alt="" loading="lazy" />}

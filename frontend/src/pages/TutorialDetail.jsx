@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../api';
 import YouTubeEmbed from '../components/YouTubeEmbed.jsx';
 import { formatPrice } from '../utils/format.js';
+import { safeHttpUrl } from '../utils/sanitize.js';
 import '../starter.css';
 
 export default function TutorialDetail() {
@@ -36,9 +37,9 @@ export default function TutorialDetail() {
       <p className="tut-meta">{tutorial.difficulty} · {tutorial.readTime} phút</p>
 
       <YouTubeEmbed url={tutorial.videoUrl} title={tutorial.title} />
-      {tutorial.videoUrl && (
+      {safeHttpUrl(tutorial.videoUrl) && (
         <p className="tut-credit">
-          Video của kênh <b>{tutorial.authorName}</b> trên YouTube. <a href={tutorial.videoUrl} target="_blank" rel="noopener noreferrer">Xem trên YouTube</a>
+          Video của kênh <b>{tutorial.authorName}</b> trên YouTube. <a href={safeHttpUrl(tutorial.videoUrl)} target="_blank" rel="noopener noreferrer">Xem trên YouTube</a>
         </p>
       )}
 

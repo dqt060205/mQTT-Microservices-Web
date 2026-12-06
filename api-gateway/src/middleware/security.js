@@ -1,3 +1,65 @@
+import { getAllowedOrigins } from './cors.js';
+
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function extractOrigin(req) {
+  const originHeader = req.get('origin');
+  if (originHeader) {
+    try {
+      return new URL(originHeader).origin;
+    } catch {
+      return null;
+    }
+  }
+
+  const refererHeader = req.get('referer');
+  if (refererHeader) {
+    try {
+      return new URL(refererHeader).origin;
+    } catch {
+      return null;
+    }
+  }
+
+  return undefined; // Không có Origin/Referer (API client như curl/Postman)
+}
+
+/**
+ * Chống CSRF cơ bản phía server: kiểm tra Origin/Referer cho các request thay đổi dữ liệu
+ * (POST, PUT, PATCH, DELETE) phải khớp với whitelist CORS_ORIGIN hoặc cùng Host với Gateway.
+ */
+export function verifyCsrfOrigin(req, res, next) {
+  if (!STATE_CHANGING_METHODS.has(req.method)) {
+    return next();
+  }
+
+  const requestOrigin = extractOrigin(req);
+  if (requestOrigin === undefined) {
+    return next();
+  }
+
+  const host = req.get('host');
+  const sameOrigin = host ? `${req.protocol}://${host}` : null;
+  const allowedOrigins = getAllowedOrigins();
+
+  if (
+    requestOrigin &&
+    ((sameOrigin && requestOrigin === sameOrigin) || allowedOrigins.includes(requestOrigin))
+  ) {
+    return next();
+  }
+
+  const message = 'Request bị từ chối do Origin/Referer không hợp lệ (CSRF protection).';
+  return res.status(403).json({
+    success: false,
+    message,
+    error: {
+      code: 'CSRF_ORIGIN_DENIED',
+      message,
+    },
+  });
+}
+
 /**
  * Chặn client bên ngoài gọi trực tiếp POST /api/payments qua Gateway.
  * Thanh toán chỉ được phép khởi tạo nội bộ từ order-service trong mạng Docker backend.
