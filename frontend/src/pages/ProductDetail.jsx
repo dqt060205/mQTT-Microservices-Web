@@ -4,6 +4,7 @@ import api from '../api';
 import ProductImage from '../components/ProductImage.jsx';
 import AddToCartButton from '../components/AddToCartButton.jsx';
 import { useAddToCart } from '../context/CartContext.jsx';
+import YouTubeEmbed, { youtubeThumb } from '../components/YouTubeEmbed.jsx';
 import { categoryOf, formatPrice, stars } from '../utils/format.js';
 
 export default function ProductDetail() {
@@ -78,15 +79,29 @@ export default function ProductDetail() {
 
       {tutorials.length > 0 && (
         <section className="tutorials">
-          <h2>Tutorials for this product</h2>
+          <h2>Hướng dẫn cho sản phẩm này</h2>
+          {tutorials[0].videoUrl && (
+            <div className="tutorial-feature">
+              <YouTubeEmbed url={tutorials[0].videoUrl} title={tutorials[0].title} />
+            </div>
+          )}
           <div className="tutorial-list">
-            {tutorials.map((t) => (
-              <article key={t.id} className="tutorial">
-                <h3>{t.title}</h3>
-                <p>{t.summary}</p>
-                <small>{t.level} · {t.minutes} min</small>
-              </article>
-            ))}
+            {tutorials.map((t) => {
+              const thumb = t.imageUrl || youtubeThumb(t.videoUrl);
+              const body = (
+                <>
+                  {thumb && <img className="tutorial-thumb" src={thumb} alt="" loading="lazy" />}
+                  <h3>{t.title}</h3>
+                  <p>{t.excerpt ?? t.summary}</p>
+                  <small>{t.difficulty ?? t.level} · {t.readTime ?? t.minutes} phút</small>
+                </>
+              );
+              return t.slug ? (
+                <Link key={t.id} to={`/tutorials/${t.slug}`} className="tutorial tutorial-link">{body}</Link>
+              ) : (
+                <article key={t.id} className="tutorial">{body}</article>
+              );
+            })}
           </div>
         </section>
       )}

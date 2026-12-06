@@ -4,6 +4,7 @@ import api from '../api';
 import ProductCard from '../components/ProductCard.jsx';
 import ProductFilters from '../components/ProductFilters.jsx';
 import Pagination from '../components/Pagination.jsx';
+import StarterGuides from '../components/StarterGuides.jsx';
 import { CATEGORIES } from '../utils/format.js';
 
 const PAGE_SIZE = 8;
@@ -63,6 +64,7 @@ export default function Home() {
               <Link key={c} to={`/?category=${c}`} className={`tile cat-${c}`}>{c}</Link>
             ))}
           </section>
+          <StarterGuides />
         </>
       )}
 

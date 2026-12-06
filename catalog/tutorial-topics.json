@@ -1,0 +1,189 @@
+[
+  {
+    "slug": "esp32-blink-arduino-ide",
+    "title": "ESP32: nhấp nháy LED bằng Arduino IDE",
+    "productSku": "MQTT-ESP32-DEVKIT-V1",
+    "category": "ESP32",
+    "difficulty": "Beginner",
+    "readTime": 15,
+    "query": "ESP32 Arduino IDE blink LED hướng dẫn cho người mới",
+    "excerpt": "Cài board ESP32 vào Arduino IDE, chọn đúng cổng và nạp chương trình nhấp nháy LED đầu tiên.",
+    "content": "MỤC TIÊU\nNạp thành công chương trình Blink lên ESP32 và hiểu quy trình cài đặt, chọn board, chọn cổng.\n\nCHUẨN BỊ\n1 board ESP32 DevKit, 1 cáp micro-USB có dây dữ liệu, máy tính đã cài Arduino IDE.\n\nCÁC BƯỚC CHÍNH\n1. Thêm đường dẫn board ESP32 vào Boards Manager rồi cài gói esp32.\n2. Chọn board ESP32 Dev Module và cổng COM tương ứng.\n3. Mở ví dụ Blink, đổi chân LED thành 2 (LED trên board) rồi nạp.\n4. Giữ nút BOOT khi thấy chữ Connecting... nếu nạp bị lỗi.\n\nLỖI THƯỜNG GẶP\nKhông thấy cổng COM: thử cáp khác (nhiều cáp chỉ sạc) hoặc cài driver CP210x/CH340.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "esp32-wifi-web-server",
+    "title": "ESP32: tạo web server điều khiển LED qua WiFi",
+    "productSku": "MQTT-ESP32-DEVKIT-V1",
+    "category": "ESP32",
+    "difficulty": "Beginner",
+    "readTime": 25,
+    "query": "ESP32 WiFi web server điều khiển LED Arduino",
+    "excerpt": "Kết nối ESP32 vào WiFi và tạo trang web nhỏ để bật tắt LED từ điện thoại.",
+    "content": "MỤC TIÊU\nChạy web server trên ESP32, truy cập bằng địa chỉ IP trong cùng mạng WiFi.\n\nCHUẨN BỊ\nESP32, LED + điện trở 220 Ω, breadboard, mạng WiFi 2.4 GHz (ESP32 không dùng 5 GHz).\n\nCÁC BƯỚC CHÍNH\n1. Kết nối WiFi bằng WiFi.begin() và chờ có địa chỉ IP.\n2. Khởi tạo WebServer hoặc ESPAsyncWebServer và định nghĩa các đường dẫn /on, /off.\n3. Mở địa chỉ IP in ra Serial Monitor trên điện thoại.\n4. Thêm trạng thái LED vào trang HTML.\n\nLỖI THƯỜNG GẶP\nKhông kết nối được WiFi: kiểm tra tên mạng, mật khẩu và đảm bảo là băng tần 2.4 GHz.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "esp32-mqtt-publish",
+    "title": "ESP32: gửi dữ liệu cảm biến qua MQTT",
+    "productSku": "MQTT-ESP32-DEVKIT-V1",
+    "category": "ESP32",
+    "difficulty": "Intermediate",
+    "readTime": 30,
+    "query": "ESP32 MQTT publish subscribe Mosquitto PubSubClient hướng dẫn",
+    "excerpt": "Kết nối ESP32 tới MQTT broker và gửi dữ liệu JSON theo chu kỳ.",
+    "content": "MỤC TIÊU\nHiểu mô hình publish/subscribe và gửi dữ liệu từ ESP32 lên broker.\n\nCHUẨN BỊ\nESP32, broker MQTT (Mosquitto cài trên máy hoặc broker công cộng để thử), thư viện PubSubClient.\n\nCÁC BƯỚC CHÍNH\n1. Cài thư viện PubSubClient.\n2. Kết nối WiFi rồi kết nối broker (địa chỉ, cổng 1883).\n3. Publish JSON lên một topic, ví dụ mqtt/demo/temperature.\n4. Dùng MQTT Explorer hoặc mosquitto_sub để xem dữ liệu.\n\nLỖI THƯỜNG GẶP\nMất kết nối liên tục: đặt clientId khác nhau cho mỗi thiết bị và tự kết nối lại khi rớt mạng. Không gửi thông tin nhạy cảm lên broker công cộng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "esp32-dht22",
+    "title": "Đọc nhiệt độ và độ ẩm với DHT22 trên ESP32",
+    "productSku": "MQTT-DHT22",
+    "category": "Cảm biến",
+    "difficulty": "Beginner",
+    "readTime": 15,
+    "query": "ESP32 DHT22 đọc nhiệt độ độ ẩm Arduino",
+    "excerpt": "Đấu nối DHT22, đọc nhiệt độ và độ ẩm và xử lý trường hợp đọc lỗi.",
+    "content": "MỤC TIÊU\nĐọc được nhiệt độ và độ ẩm từ DHT22 và in ra Serial Monitor.\n\nCHUẨN BỊ\nESP32 (hoặc Uno), DHT22, điện trở kéo lên 10 kΩ nếu module không có sẵn, thư viện DHT sensor library.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND và chân dữ liệu của DHT22 vào một chân GPIO.\n2. Cài thư viện DHT sensor library của Adafruit.\n3. Gọi readTemperature() và readHumidity() mỗi 2 giây trở lên.\n4. Kiểm tra giá trị NaN để bỏ qua lần đọc lỗi.\n\nLỖI THƯỜNG GẶP\nKết quả NaN: kiểm tra dây, điện trở kéo lên và không đọc nhanh hơn 2 giây một lần.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "arduino-uno-getting-started",
+    "title": "Arduino Uno: bài đầu tiên cho người mới",
+    "productSku": "MQTT-UNO-R3",
+    "category": "Arduino",
+    "difficulty": "Beginner",
+    "readTime": 20,
+    "query": "Arduino Uno hướng dẫn cho người mới bắt đầu cài Arduino IDE blink LED",
+    "excerpt": "Làm quen Arduino IDE, cấu trúc setup() và loop(), nạp chương trình Blink.",
+    "content": "MỤC TIÊU\nCài môi trường, nạp thành công chương trình đầu tiên cho Arduino Uno.\n\nCHUẨN BỊ\nArduino Uno hoặc bản tương thích, cáp USB, Arduino IDE.\n\nCÁC BƯỚC CHÍNH\n1. Cài Arduino IDE và driver CH340 nếu dùng bản tương thích.\n2. Chọn board Arduino Uno và cổng COM.\n3. Mở File > Examples > Basics > Blink và nạp.\n4. Thay đổi thời gian delay để thấy LED nhấp nháy nhanh chậm.\n\nLỖI THƯỜNG GẶP\nLỗi không nạp được: kiểm tra đúng cổng COM và rút các dây nối vào chân 0, 1 khi nạp.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "arduino-breadboard-led-button",
+    "title": "Breadboard, LED và nút nhấn cơ bản",
+    "productSku": "MQTT-BREADBOARD-830",
+    "category": "Arduino",
+    "difficulty": "Beginner",
+    "readTime": 20,
+    "query": "Arduino breadboard LED nút nhấn cơ bản hướng dẫn",
+    "excerpt": "Cách lắp mạch trên breadboard, tính điện trở cho LED và đọc nút nhấn.",
+    "content": "MỤC TIÊU\nLắp mạch LED + nút nhấn không cần hàn và hiểu điện trở kéo lên.\n\nCHUẨN BỊ\nArduino, breadboard, LED, điện trở 220 Ω, nút nhấn, dây jumper.\n\nCÁC BƯỚC CHÍNH\n1. Hiểu cách các lỗ trên breadboard được nối với nhau.\n2. Nối LED qua điện trở tới chân số, cực dài của LED về phía chân tín hiệu.\n3. Dùng INPUT_PULLUP cho nút nhấn để khỏi cần điện trở ngoài.\n4. Viết chương trình bật LED khi nhấn nút.\n\nLỖI THƯỜNG GẶP\nLED không sáng: đảo chiều LED; nút nhấn đọc lung tung: dùng INPUT_PULLUP và chống rung bằng phần mềm.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "arduino-ultrasonic-hc-sr04",
+    "title": "Đo khoảng cách bằng cảm biến siêu âm HC-SR04",
+    "productSku": "MQTT-HC-SR04",
+    "category": "Cảm biến",
+    "difficulty": "Beginner",
+    "readTime": 20,
+    "query": "Arduino HC-SR04 đo khoảng cách cảm biến siêu âm",
+    "excerpt": "Đo khoảng cách bằng Trig/Echo và chuyển thời gian sang centimet.",
+    "content": "MỤC TIÊU\nĐo được khoảng cách và hiển thị trên Serial Monitor.\n\nCHUẨN BỊ\nArduino Uno, HC-SR04, dây jumper. Khi dùng ESP32 phải chia áp chân Echo xuống 3.3 V.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC 5 V, GND, Trig và Echo vào hai chân số.\n2. Gửi xung 10 µs ở chân Trig.\n3. Đo độ rộng xung ở chân Echo bằng pulseIn().\n4. Tính khoảng cách = thời gian x 0.0343 / 2 (cm).\n\nLỖI THƯỜNG GẶP\nSố liệu nhảy: lấy trung bình nhiều lần đo và tránh bề mặt xốp, nghiêng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "bme280-i2c",
+    "title": "BME280: đo áp suất, nhiệt độ, độ ẩm qua I2C",
+    "productSku": "MQTT-BME280",
+    "category": "Cảm biến",
+    "difficulty": "Intermediate",
+    "readTime": 20,
+    "query": "BME280 ESP32 Arduino I2C áp suất nhiệt độ độ ẩm",
+    "excerpt": "Nối BME280 qua I2C, quét địa chỉ và đọc ba thông số môi trường.",
+    "content": "MỤC TIÊU\nĐọc áp suất, nhiệt độ, độ ẩm từ BME280.\n\nCHUẨN BỊ\nESP32 hoặc Arduino, BME280, thư viện Adafruit BME280.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND, SDA, SCL.\n2. Chạy chương trình I2C scanner để biết địa chỉ (0x76 hoặc 0x77).\n3. Khởi tạo Adafruit_BME280 với đúng địa chỉ.\n4. In ba giá trị ra Serial Monitor.\n\nLỖI THƯỜNG GẶP\nKhông tìm thấy cảm biến: sai địa chỉ I2C hoặc nhầm module BMP280 (không có độ ẩm).\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "pir-motion-alarm",
+    "title": "Báo động chuyển động với PIR HC-SR501",
+    "productSku": "MQTT-HC-SR501",
+    "category": "Cảm biến",
+    "difficulty": "Beginner",
+    "readTime": 20,
+    "query": "cảm biến chuyển động PIR HC-SR501 Arduino báo động còi buzzer",
+    "excerpt": "Dùng cảm biến PIR phát hiện người và bật còi cảnh báo.",
+    "content": "MỤC TIÊU\nLàm mạch báo động đơn giản với PIR và buzzer.\n\nCHUẨN BỊ\nArduino, HC-SR501, buzzer, dây jumper.\n\nCÁC BƯỚC CHÍNH\n1. Đợi PIR ổn định khoảng 30-60 giây sau khi cấp nguồn.\n2. Nối chân OUT vào chân số của Arduino.\n3. Khi OUT lên mức cao thì bật buzzer.\n4. Chỉnh hai biến trở để thay đổi độ nhạy và thời gian giữ.\n\nLỖI THƯỜNG GẶP\nBáo giả liên tục: tránh hướng cảm biến vào cửa sổ, quạt gió hoặc nguồn nhiệt.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "oled-ssd1306",
+    "title": "Hiển thị dữ liệu lên màn hình OLED SSD1306",
+    "productSku": "MQTT-OLED-SSD1306-096",
+    "category": "Hiển thị",
+    "difficulty": "Beginner",
+    "readTime": 20,
+    "query": "SSD1306 OLED I2C ESP32 Arduino hiển thị chữ hình",
+    "excerpt": "Nối OLED qua I2C và hiển thị chữ, số, hình đơn giản.",
+    "content": "MỤC TIÊU\nHiển thị giá trị cảm biến lên OLED 0.96 inch.\n\nCHUẨN BỊ\nESP32 hoặc Arduino, OLED SSD1306 I2C, thư viện Adafruit_SSD1306 và Adafruit_GFX (hoặc U8g2).\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND, SDA, SCL.\n2. Khởi tạo màn hình với địa chỉ 0x3C.\n3. Dùng display.setCursor() và display.println() để in nội dung.\n4. Gọi display.display() để cập nhật.\n\nLỖI THƯỜNG GẶP\nMàn hình đen: kiểm tra địa chỉ I2C và chạy I2C scanner.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "relay-control-safe",
+    "title": "Điều khiển thiết bị bằng module relay (an toàn)",
+    "productSku": "MQTT-RELAY-1CH-5V",
+    "category": "Điều khiển",
+    "difficulty": "Intermediate",
+    "readTime": 25,
+    "query": "module relay Arduino ESP32 điều khiển thiết bị an toàn",
+    "excerpt": "Hiểu cách dùng relay, phân biệt chân NO/NC/COM và các lưu ý an toàn điện.",
+    "content": "MỤC TIÊU\nĐóng ngắt tải điện áp thấp bằng relay và hiểu nguyên tắc an toàn trước khi dùng điện lưới.\n\nCHUẨN BỊ\nArduino hoặc ESP32, module relay 5 V, tải thử điện áp thấp (đèn 12 V hoặc LED).\n\nCÁC BƯỚC CHÍNH\n1. Cấp nguồn 5 V cho module, nối chân IN vào GPIO.\n2. Nhiều module relay kích mức thấp: IN = LOW thì relay đóng.\n3. Nối tải qua COM và NO.\n4. Thử với điện áp thấp trước khi nghĩ đến điện lưới.\n\nLỖI THƯỜNG GẶP\nAN TOÀN: điện 220 V có thể gây chết người. Nếu chưa có kinh nghiệm, không tự đấu dây điện lưới; luôn ngắt điện khi đấu nối và dùng hộp che chắn.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "servo-sg90",
+    "title": "Điều khiển servo SG90 bằng Arduino",
+    "productSku": "MQTT-SERVO-SG90",
+    "category": "Điều khiển",
+    "difficulty": "Beginner",
+    "readTime": 15,
+    "query": "servo SG90 Arduino điều khiển góc quay thư viện Servo",
+    "excerpt": "Điều khiển góc quay servo bằng thư viện Servo.",
+    "content": "MỤC TIÊU\nQuay servo tới các góc mong muốn bằng Arduino.\n\nCHUẨN BỊ\nArduino, servo SG90, dây jumper, nguồn riêng 5 V nếu dùng nhiều servo.\n\nCÁC BƯỚC CHÍNH\n1. Nối dây cam/vàng vào chân PWM, đỏ vào 5 V, nâu/đen vào GND.\n2. Dùng thư viện Servo: attach(chân) rồi write(góc).\n3. Viết vòng lặp quét từ 0 đến 180 độ.\n4. Dùng biến trở để điều khiển góc.\n\nLỖI THƯỜNG GẶP\nServo giật hoặc board tự reset: cấp nguồn riêng cho servo và nối chung GND.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "rfid-rc522-door",
+    "title": "Khóa cửa RFID với MFRC522",
+    "productSku": "MQTT-MFRC522",
+    "category": "Không dây",
+    "difficulty": "Intermediate",
+    "readTime": 40,
+    "query": "RFID RC522 Arduino ESP32 đọc thẻ mở khóa relay",
+    "excerpt": "Đọc UID thẻ RFID và đóng relay khi gặp thẻ hợp lệ.",
+    "content": "MỤC TIÊU\nLàm khóa cửa cơ bản: nhận thẻ hợp lệ thì kích relay.\n\nCHUẨN BỊ\nArduino hoặc ESP32, MFRC522, thẻ/móc khóa, relay, thư viện MFRC522. Module chỉ dùng 3.3 V.\n\nCÁC BƯỚC CHÍNH\n1. Nối SPI: SDA(SS), SCK, MOSI, MISO, RST và 3.3 V.\n2. Đọc UID thẻ bằng thư viện MFRC522.\n3. So sánh UID với danh sách thẻ cho phép.\n4. Kích relay trong vài giây khi thẻ hợp lệ.\n\nLỖI THƯỜNG GẶP\nCấp 5 V có thể làm hỏng module. UID thẻ MIFARE dễ bị sao chép nên đây chỉ phù hợp dự án học tập, không dùng bảo vệ tài sản quan trọng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "lora-sx1278",
+    "title": "Truyền dữ liệu xa với LoRa SX1278",
+    "productSku": "MQTT-LORA-SX1278-433",
+    "category": "Không dây",
+    "difficulty": "Advanced",
+    "readTime": 40,
+    "query": "LoRa SX1278 Ra-02 Arduino ESP32 truyền nhận dữ liệu",
+    "excerpt": "Nối Ra-02 qua SPI và truyền nhận gói tin giữa hai board.",
+    "content": "MỤC TIÊU\nGửi và nhận dữ liệu giữa hai node LoRa.\n\nCHUẨN BỊ\nHai board Arduino/ESP32, hai module SX1278, anten 433 MHz, thư viện LoRa của Sandeep Mistry.\n\nCÁC BƯỚC CHÍNH\n1. Nối SPI và các chân NSS, RST, DIO0 theo thư viện.\n2. Khởi tạo LoRa.begin(433E6).\n3. Một board gửi LoRa.beginPacket()...endPacket(); board kia nhận bằng parsePacket().\n4. Thử khoảng cách xa dần.\n\nLỖI THƯỜNG GẶP\nKhông bao giờ phát khi chưa gắn anten. Module chỉ dùng 3.3 V. Kiểm tra quy định tần số tại nơi sử dụng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "stm32-freertos-nucleo",
+    "title": "STM32 Nucleo: tạo task FreeRTOS với CubeIDE",
+    "productSku": "MQTT-NUCLEO-F446RE",
+    "category": "STM32 & Pico",
+    "difficulty": "Intermediate",
+    "readTime": 40,
+    "query": "STM32 Nucleo FreeRTOS CubeIDE tutorial tạo task queue",
+    "excerpt": "Tạo hai task FreeRTOS bằng STM32CubeIDE và trao đổi dữ liệu qua queue.",
+    "content": "MỤC TIÊU\nChạy hai task song song và truyền dữ liệu giữa chúng.\n\nCHUẨN BỊ\nNucleo-F446RE, cáp USB, STM32CubeIDE.\n\nCÁC BƯỚC CHÍNH\n1. Tạo project cho STM32F446RE, bật FREERTOS (CMSIS_V2) trong Middleware.\n2. Thêm hai task và một queue trong giao diện CubeMX.\n3. Viết nội dung task: nhấp nháy LED và gửi/nhận dữ liệu qua queue.\n4. Build, nạp bằng ST-LINK và quan sát.\n\nLỖI THƯỜNG GẶP\nHệ thống treo: kiểm tra kích thước stack của task và không gọi hàm chặn trong ngắt.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "pico-w-micropython",
+    "title": "Raspberry Pi Pico W: MicroPython và WiFi",
+    "productSku": "MQTT-PICO-W",
+    "category": "STM32 & Pico",
+    "difficulty": "Beginner",
+    "readTime": 25,
+    "query": "Raspberry Pi Pico W MicroPython WiFi hướng dẫn Thonny",
+    "excerpt": "Cài MicroPython cho Pico W, kết nối WiFi và gửi request HTTP đầu tiên.",
+    "content": "MỤC TIÊU\nKết nối Pico W vào WiFi và chạy mã MicroPython bằng Thonny.\n\nCHUẨN BỊ\nPico W, cáp micro-USB, phần mềm Thonny.\n\nCÁC BƯỚC CHÍNH\n1. Giữ nút BOOTSEL khi cắm USB và nạp firmware MicroPython cho Pico W.\n2. Mở Thonny, chọn trình thông dịch MicroPython (Raspberry Pi Pico).\n3. Dùng network.WLAN để kết nối WiFi.\n4. Gọi một API HTTP đơn giản và in kết quả.\n\nLỖI THƯỜNG GẶP\nKhông kết nối WiFi: đảm bảo mạng 2.4 GHz và nạp đúng firmware bản Pico W.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  },
+  {
+    "slug": "mqtt-basics-mosquitto",
+    "title": "MQTT là gì? Cài Mosquitto và thử publish/subscribe",
+    "productSku": "MQTT-ESP32-DEVKIT-V1",
+    "category": "Không dây",
+    "difficulty": "Beginner",
+    "readTime": 25,
+    "query": "MQTT là gì hướng dẫn cài Mosquitto broker publish subscribe",
+    "excerpt": "Hiểu broker, topic, publish và subscribe, cài Mosquitto và thử trên máy tính.",
+    "content": "MỤC TIÊU\nChạy được broker Mosquitto và trao đổi tin nhắn bằng dòng lệnh.\n\nCHUẨN BỊ\nMáy tính cài Mosquitto (hoặc Docker), công cụ mosquitto_pub/mosquitto_sub hoặc MQTT Explorer.\n\nCÁC BƯỚC CHÍNH\n1. Cài Mosquitto và chạy broker.\n2. Mở một cửa sổ chạy mosquitto_sub -t demo/test.\n3. Mở cửa sổ khác chạy mosquitto_pub -t demo/test -m xinchao.\n4. Tìm hiểu QoS 0/1/2 và retained message.\n\nLỖI THƯỜNG GẶP\nBroker mặc định chỉ nghe localhost từ Mosquitto 2.x; muốn truy cập từ thiết bị khác phải cấu hình listener và xác thực.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+  }
+]

@@ -60,6 +60,7 @@ export default function Header() {
       <nav className="subnav">
         <Link to="/">All products</Link>
         {CATEGORIES.map((c) => <Link key={c} to={`/?category=${c}`}>{c}</Link>)}
+        <Link to="/tutorials"><b>Hướng dẫn</b></Link>
         {isMock && <span className="mockflag">Demo data</span>}
       </nav>
     </header>

@@ -116,6 +116,17 @@ export const getProduct = async (id) =>
 export const getTutorialsByProduct = async (productId) =>
   toList(await request(`/tutorials/product/${encodeURIComponent(productId)}`, { auth: false }));
 
+// Tutorials page: filter by category / keyword, paginated ({ items, pagination })
+export const listTutorials = async ({ q, category, page = 1, limit = 9 } = {}) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit), sortBy: 'createdAt', sortOrder: 'asc' });
+  if (q) params.set('search', q);
+  if (category) params.set('category', category);
+  const data = await request(`/tutorials?${params}`, { auth: false });
+  const items = toList(data);
+  return { items, pagination: data?.pagination ?? { page, limit, total: items.length, totalPages: 1 } };
+};
+export const getTutorialBySlug = (slug) => request(`/tutorials/slug/${encodeURIComponent(slug)}`, { auth: false });
+
 // ---- product admin (the backend only accepts these from an ADMIN token) ----
 const toPayload = (f) => ({
   name: f.name.trim(),

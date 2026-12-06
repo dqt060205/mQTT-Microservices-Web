@@ -6,6 +6,8 @@ import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import Orders from './pages/Orders.jsx';
 import Login from './pages/Login.jsx';
+import Tutorials from './pages/Tutorials.jsx';
+import TutorialDetail from './pages/TutorialDetail.jsx';
 import AdminProducts from './pages/AdminProducts.jsx';
 import AdminProductForm from './components/AdminProductForm.jsx';
 import { useAuth } from './context/AuthContext.jsx';
@@ -33,6 +35,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/tutorials" element={<Tutorials />} />
+          <Route path="/tutorials/:slug" element={<TutorialDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/login" element={<Login />} />
           <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
