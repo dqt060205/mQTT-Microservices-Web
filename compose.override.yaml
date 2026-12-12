@@ -1,0 +1,12 @@
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:15432:5432"
+
+  api-gateway:
+    ports:
+      - "8080:8080"
+
+  frontend:
+    ports:
+      - "8081:80"
