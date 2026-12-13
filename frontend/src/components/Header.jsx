@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { CATEGORIES } from '../utils/format.js';
@@ -9,7 +9,9 @@ export default function Header() {
   const { user, signOut } = useAuth();
   const { count } = useCart();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
+  const activeCat = location.pathname === '/' ? params.get('category') || '' : '';
   const [q, setQ] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
 
@@ -36,7 +38,7 @@ export default function Header() {
             <option value="">All</option>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards, sensors, modules" aria-label="Search products" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search boards, sensors, modules…" aria-label="Search products" />
           <button type="submit" aria-label="Search">🔍</button>
         </form>
 
@@ -53,16 +55,20 @@ export default function Header() {
         )}
         <Link to="/orders" className="navitem"><small>Returns</small><b>& Orders</b></Link>
         <Link to="/cart" className="cartlink" aria-label={`Cart, ${count} items`}>
-          <span className="cartcount">{count}</span> 🛒 <b>Cart</b>
+          🛒 <b>Cart</b> <span className="cartcount">{count}</span>
         </Link>
       </div>
 
-      <nav className="subnav">
-        <Link to="/">All products</Link>
-        {CATEGORIES.map((c) => <Link key={c} to={`/?category=${c}`}>{c}</Link>)}
-        <Link to="/tutorials"><b>Hướng dẫn</b></Link>
-        {isMock && <span className="mockflag">Demo data</span>}
-      </nav>
+      <div className="subnav-bar">
+        <nav className="subnav">
+          <Link to="/" className={location.pathname === '/' && !activeCat ? 'active' : ''}>All products</Link>
+          {CATEGORIES.map((c) => (
+            <Link key={c} to={`/?category=${c}`} className={activeCat === c ? 'active' : ''}>{c}</Link>
+          ))}
+          <Link to="/tutorials" className={location.pathname.startsWith('/tutorials') ? 'active' : ''}><b>Hướng dẫn</b></Link>
+          {isMock && <span className="mockflag">Demo data</span>}
+        </nav>
+      </div>
     </header>
   );
 }

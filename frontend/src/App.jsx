@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Header from './components/Header.jsx';
 import Home from './pages/Home.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
@@ -47,7 +47,17 @@ export default function App() {
           <Route path="*" element={<p className="state">Page not found.</p>} />
         </Routes>
       </main>
-      <footer className="footer">mQTT - IoT boards, sensors and tutorials</footer>
+      <footer className="footer">
+        <div className="footer-inner">
+          <span><b>mQTT.iot</b> — IoT boards, sensors and step-by-step tutorials</span>
+          <nav className="footer-nav">
+            <Link to="/">Products</Link>
+            <Link to="/tutorials">Hướng dẫn</Link>
+            <Link to="/orders">Orders</Link>
+            <Link to="/cart">Cart</Link>
+          </nav>
+        </div>
+      </footer>
     </>
   );
 }

@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard.jsx';
 import ProductFilters from '../components/ProductFilters.jsx';
 import Pagination from '../components/Pagination.jsx';
 import StarterGuides from '../components/StarterGuides.jsx';
-import { CATEGORIES } from '../utils/format.js';
+import { CATEGORIES, emojiOf } from '../utils/format.js';
 
 const PAGE_SIZE = 8;
 const toNum = (v) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
@@ -57,11 +57,17 @@ export default function Home() {
           <section className="hero">
             <h1>Everything you need to build a connected device</h1>
             <p>Boards, sensors and radios, each with step-by-step tutorials.</p>
-            <Link to="/?category=Boards" className="btn btn-orange">Shop development boards</Link>
+            <div className="hero-actions">
+              <Link to="/?category=Boards" className="btn btn-yellow">Shop development boards</Link>
+              <Link to="/tutorials" className="btn btn-ghost">Xem hướng dẫn thực hành</Link>
+            </div>
           </section>
           <section className="tiles" aria-label="Shop by category">
             {CATEGORIES.map((c) => (
-              <Link key={c} to={`/?category=${c}`} className={`tile cat-${c}`}>{c}</Link>
+              <Link key={c} to={`/?category=${c}`} className={`tile cat-${c}`}>
+                <span aria-hidden="true">{emojiOf({ category: c })}</span>
+                {c}
+              </Link>
             ))}
           </section>
           <StarterGuides />

@@ -6,14 +6,27 @@ import { formatDate, formatPrice } from '../utils/format.js';
 
 const CANCELLABLE = ['PENDING', 'PAYMENT_FAILED', 'PAID'];
 const LABEL = {
-  PENDING: 'Pending', PAID: 'Paid', PAYMENT_FAILED: 'Payment failed',
-  CANCELLED: 'Cancelled', SHIPPED: 'Shipped', DELIVERED: 'Delivered',
+  PENDING: 'Chờ xử lý',
+  PAID: 'Đã thanh toán',
+  PAYMENT_FAILED: 'Thanh toán lỗi',
+  CANCELLED: 'Đã hủy',
+  SHIPPED: 'Đang giao',
+  DELIVERED: 'Đã giao',
 };
+
+const TABS = [
+  ['ALL', 'Tất cả'],
+  ['PAID', 'Đã thanh toán'],
+  ['PENDING', 'Chờ xử lý'],
+  ['SHIPPED', 'Đang giao'],
+  ['CANCELLED', 'Đã hủy'],
+];
 
 export default function Orders() {
   const { state } = useLocation();
   const placed = state?.placed;
   const [orders, setOrders] = useState(null);
+  const [filter, setFilter] = useState('ALL');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -21,7 +34,7 @@ export default function Orders() {
   }, []);
 
   const cancel = async (id) => {
-    if (!window.confirm('Cancel this order?')) return;
+    if (!window.confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) return;
     setError('');
     try {
       const updated = await api.cancelOrder(id);
@@ -29,45 +42,84 @@ export default function Orders() {
     } catch (e) { setError(e.message); }
   };
 
+  const visibleOrders = orders?.filter((o) => (filter === 'ALL' ? true : o.status === filter));
+
   return (
     <div className="orders">
-      <h1>Your Orders</h1>
+      <h1>Lịch sử đơn hàng</h1>
 
       {placed?.status === 'PAID' && (
-        <p className="state success">Order placed, thank you! Order #{placed.id.slice(0, 8)} is paid.</p>
+        <p className="state success">
+          🎉 Đặt hàng thành công! Đơn hàng #{placed.id.slice(0, 8)} đã được thanh toán.
+        </p>
       )}
       {placed && placed.status !== 'PAID' && (
         <p className="state error">
-          Your order was saved but the payment did not go through. You can cancel it below and try again.
+          Đơn hàng đã được ghi nhận nhưng giao dịch thanh toán không thành công. Bạn có thể hủy đơn bên dưới và thử lại.
         </p>
       )}
       {error && <p className="state error">{error}</p>}
-      {!orders && !error && <p className="state">Loading orders…</p>}
-      {orders?.length === 0 && (
-        <div className="panel center"><p>You have not placed any orders yet.</p><Link to="/" className="btn btn-yellow">Start shopping</Link></div>
+      {!orders && !error && <p className="state">Đang tải danh sách đơn hàng…</p>}
+
+      {orders && orders.length > 0 && (
+        <div className="order-tabs" role="tablist" aria-label="Lọc theo trạng thái">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`chip${filter === key ? ' on' : ''}`}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
 
-      {orders?.map((o) => (
+      {orders?.length === 0 && (
+        <div className="panel center">
+          <div className="empty-icon">📋</div>
+          <h2>Bạn chưa có đơn hàng nào</h2>
+          <p>Các đơn hàng sau khi thanh toán sẽ xuất hiện tại đây để bạn theo dõi.</p>
+          <Link to="/" className="btn btn-yellow">Bắt đầu mua sắm</Link>
+        </div>
+      )}
+
+      {orders && orders.length > 0 && visibleOrders.length === 0 && (
+        <p className="state">Không có đơn hàng nào ở trạng thái này.</p>
+      )}
+
+      {visibleOrders?.map((o) => (
         <section key={o.id} className="order">
-          <header className="order-head">
-            <div><small>Order placed</small><b>{formatDate(o.createdAt)}</b></div>
-            <div><small>Total</small><b>{formatPrice(o.totalAmount)}</b></div>
-            <div><small>Ship to</small><b>{o.shippingName}</b></div>
-            <div className="order-id"><small>Order # {o.id.slice(0, 8)}</small><span className={`badge badge-${o.status}`}>{LABEL[o.status] || o.status}</span></div>
-          </header>
+          <div className="order-head">
+            <div><small>Ngày đặt</small><b>{formatDate(o.createdAt)}</b></div>
+            <div><small>Tổng tiền</small><b className="price" style={{ fontSize: 15 }}>{formatPrice(o.totalAmount)}</b></div>
+            <div><small>Người nhận</small><b>{o.shippingName}</b></div>
+            <div className="order-id">
+              <small>Mã đơn #{o.id.slice(0, 8)}</small>
+              <span className={`badge badge-${o.status}`}>{LABEL[o.status] || o.status}</span>
+            </div>
+          </div>
           <div className="order-body">
             {o.items.map((i) => (
               <div key={i.id} className="cart-row">
                 <ProductImage product={{ name: i.productName, imageUrl: i.imageUrl }} size="sm" />
                 <div className="cart-info">
                   <Link to={`/products/${i.productId}`}><h3>{i.productName}</h3></Link>
-                  <p>Qty: {i.quantity} · {formatPrice(i.unitPrice)} each</p>
+                  <p>Số lượng: {i.quantity} · Đơn giá: {formatPrice(i.unitPrice)}</p>
                 </div>
+                <p className="price" style={{ fontSize: 15 }}>{formatPrice(i.unitPrice * i.quantity)}</p>
               </div>
             ))}
-            {CANCELLABLE.includes(o.status) && (
-              <button className="btn btn-light" onClick={() => cancel(o.id)}>Cancel order</button>
-            )}
+            <div className="order-foot">
+              <small className="hint" style={{ margin: 0 }}>
+                {o.shippingAddress ? `📍 Giao tới: ${o.shippingAddress}` : ''}
+                {o.shippingPhone ? ` (${o.shippingPhone})` : ''}
+              </small>
+              {CANCELLABLE.includes(o.status) && (
+                <button className="btn btn-light" onClick={() => cancel(o.id)}>Hủy đơn hàng</button>
+              )}
+            </div>
           </div>
         </section>
       ))}
