@@ -7,6 +7,7 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 
+const PRODUCT_ID = 'a1111111-1111-4111-8111-111111111111';
 const adminToken = jwt.sign({ sub: 'admin-1', role: 'admin' }, 'test-secret');
 const userToken = jwt.sign({ sub: 'user-1', role: 'user' }, 'test-secret');
 
@@ -16,7 +17,7 @@ const userAuth = { Authorization: `Bearer ${userToken}` };
 function buildApp() {
   const calls = {};
   const mockProduct = {
-    id: 'p1',
+    id: PRODUCT_ID,
     name: 'ESP32 Development Board',
     slug: 'esp32-development-board',
     sku: 'MQTT-ESP32-001',
@@ -77,15 +78,15 @@ test('GET /api/products returns items and pagination', async () => {
   const res = await request(app).get('/api/products?page=1&limit=10&search=esp32');
   assert.equal(res.status, 200);
   assert.ok(Array.isArray(res.body.items));
-  assert.equal(res.body.items[0].id, 'p1');
+  assert.equal(res.body.items[0].id, PRODUCT_ID);
   assert.equal(calls.list.search, 'esp32');
 });
 
 test('GET /api/products/:id returns product directly', async () => {
   const { app } = buildApp();
-  const res = await request(app).get('/api/products/p1');
+  const res = await request(app).get(`/api/products/${PRODUCT_ID}`);
   assert.equal(res.status, 200);
-  assert.equal(res.body.id, 'p1');
+  assert.equal(res.body.id, PRODUCT_ID);
   assert.equal(res.body.price, '12.90');
   assert.equal(Number(res.body.price), 12.9);
 });
@@ -133,19 +134,19 @@ test('POST /api/products creates product with admin token and generates slug', a
 test('PATCH /api/products/:id updates product for admin', async () => {
   const { app, calls } = buildApp();
   const res = await request(app)
-    .patch('/api/products/p1')
+    .patch(`/api/products/${PRODUCT_ID}`)
     .set(adminAuth)
     .send({ price: 15.0 });
   assert.equal(res.status, 200);
-  assert.equal(calls.update.id, 'p1');
+  assert.equal(calls.update.id, PRODUCT_ID);
   assert.equal(calls.update.input.price, 15);
 });
 
 test('DELETE /api/products/:id deletes product for admin', async () => {
   const { app, calls } = buildApp();
-  const res = await request(app).delete('/api/products/p1').set(adminAuth);
+  const res = await request(app).delete(`/api/products/${PRODUCT_ID}`).set(adminAuth);
   assert.equal(res.status, 204);
-  assert.equal(calls.delete, 'p1');
+  assert.equal(calls.delete, PRODUCT_ID);
 });
 
 test('POST /api/products rejects unsigned alg:none JWT and javascript: imageUrl', async () => {

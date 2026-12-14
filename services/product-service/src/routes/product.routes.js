@@ -7,6 +7,11 @@ function createProductRouter(productService) {
   const ctrl = createProductController(productService);
 
   router.get('/', ctrl.list);
+  router.get('/admin', requireAdmin, ctrl.listAdmin);
+  router.get('/admin/summary', requireAdmin, ctrl.inventorySummary);
+  router.get('/admin/:id', requireAdmin, ctrl.getAdmin);
+  router.get('/:id/inventory', requireAdmin, ctrl.inventoryHistory);
+  router.post('/:id/inventory', requireAdmin, ctrl.adjustStock);
   router.get('/:id', ctrl.getOne);
   router.post('/', requireAdmin, ctrl.create);
   router.patch('/:id', requireAdmin, ctrl.update);

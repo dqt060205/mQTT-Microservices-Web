@@ -1,12 +1,11 @@
 const env = require('../config/env');
 const { request } = require('../lib/http');
 
-// Expected: POST /api/payments { orderId, amount } -> { id, status: "SUCCESS" | "FAILED" }
-const pay = ({ orderId, amount }, token) =>
-  request(env.paymentServiceUrl, '/api/payments', {
+const pay = ({ orderId, userId, amount }) =>
+  request(env.paymentServiceUrl, '/internal/payments', {
     method: 'POST',
-    token,
-    body: { orderId, amount },
+    internal: true,
+    body: { orderId, userId, amount },
   });
 
 // Internal (X-Internal-Key): POST /internal/payments/:id/refund -> { id, status: "REFUNDED" }

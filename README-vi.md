@@ -280,3 +280,9 @@ Mỗi backend service sẽ có mã nguồn, cấu hình, kiểm thử và Docker
 ### Docker và Docker Compose
 
 - Docker đóng gói ứng dụng cùng các thư viện cần thiết thành container
+
+docker compose ps
+Start-Process http://localhost:8081
+
+admin: admin@mqtt.local
+pass: admin123

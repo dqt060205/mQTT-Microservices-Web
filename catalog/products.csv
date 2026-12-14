@@ -38,3 +38,15 @@ MQTT-BREADBOARD-830,Breadboard 830 lỗ,Accessories,39000,100,,"Bo cắm thử m
 MQTT-JUMPER-3X40,"Bộ dây jumper 3x40 (đực-đực, đực-cái, cái-cái)",Accessories,29000,150,,"Bộ 120 dây jumper dài khoảng 20 cm gồm ba loại đực-đực, đực-cái, cái-cái, nối module với board và breadboard."
 MQTT-LED-RESISTOR-KIT,Bộ LED 5mm và điện trở 1/4W,Accessories,35000,80,,"Bộ LED 5 mm nhiều màu và điện trở 1/4 W các giá trị thông dụng để làm các bài thực hành LED, nút nhấn đầu tiên."
 MQTT-CABLE-MICROUSB-1M,Cáp micro-USB truyền dữ liệu 1 m,Accessories,19000,100,,"Cáp micro-USB hỗ trợ cả sạc và truyền dữ liệu, dùng nạp code cho NodeMCU, ESP32 DevKit và Pico. Cáp chỉ sạc sẽ không nạp được code nên cần chọn loại có dây dữ liệu."
+MQTT-RES-220R-025W,Điện trở 220 Ω 1/4 W,Điện trở,1000,150,,"Điện trở xuyên lỗ 220 Ω, công suất 1/4 W. Dùng hạn dòng cho LED."
+MQTT-RES-1K-025W,Điện trở 1 kΩ 1/4 W,Điện trở,1000,150,,"Điện trở xuyên lỗ 1 kΩ, công suất 1/4 W. Dùng cho mạch phân áp và phân cực."
+MQTT-RES-10K-025W,Điện trở 10 kΩ 1/4 W,Điện trở,1000,150,,"Điện trở xuyên lỗ 10 kΩ, công suất 1/4 W. Thường dùng kéo lên, kéo xuống và phân áp."
+MQTT-IND-10UH,Cuộn cảm 10 µH,Cuộn cảm,5000,50,,"Cuộn cảm 10 µH lõi ferrite, loại xuyên lỗ dùng cho mạch lọc và thử nghiệm."
+MQTT-IND-100UH,Cuộn cảm 100 µH,Cuộn cảm,6000,50,,"Cuộn cảm 100 µH lõi ferrite, dạng trống có hai chân."
+MQTT-IND-1MH,Cuộn cảm 1 mH,Cuộn cảm,6000,45,,"Cuộn cảm 1 mH dạng trục, loại xuyên lỗ cho mạch lọc tín hiệu."
+MQTT-CAP-100NF,Tụ gốm 100 nF,Tụ điện,2000,150,,Tụ gốm 100 nF dùng để lọc nhiễu nguồn gần chân cấp nguồn của IC. Tụ không phân cực.
+MQTT-CAP-10UF-25V,Tụ hóa 10 µF 25 V,Tụ điện,3000,100,,Tụ hóa 10 µF chịu điện áp danh định 25 V. Lưu ý cực âm được đánh dấu trên thân tụ.
+MQTT-CAP-100UF-25V,Tụ hóa 100 µF 25 V,Tụ điện,5000,100,,"Tụ hóa 100 µF chịu điện áp danh định 25 V, dùng lọc nguồn một chiều."
+MQTT-BUTTON-TACT-6MM,Nút nhấn tact 6×6 mm,Accessories,2000,120,,"Nút nhấn nhả 6×6 mm, bốn chân, dùng cho mạch nút nhấn trên breadboard."
+MQTT-POT-10K,Biến trở tinh chỉnh 10 kΩ,Accessories,7000,60,,"Biến trở 10 kΩ dạng tinh chỉnh, ba chân, dùng điều chỉnh điện áp hoặc làm đầu vào analog."
+MQTT-MB102-POWER,Mô-đun nguồn breadboard MB102,Accessories,29000,40,,"Mô-đun cấp nguồn cho thanh nguồn của breadboard, có lựa chọn đầu ra 3,3 V hoặc 5 V."

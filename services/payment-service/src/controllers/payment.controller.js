@@ -7,20 +7,20 @@ import {
   validatePaymentId
 } from '../validation/payment.validation.js';
 
-export function createPaymentController({ paymentService }) {
+export function createPaymentController({ paymentService, cancelOrder }) {
   return {
     // Contract with order-service: POST { orderId, amount } -> { id, status: 'SUCCESS' | 'FAILED', ... }
     // The body is the payment itself (no { success, data } wrapper).
     create: asyncHandler(async (req, res) => {
-      if (!req.user.id) {
-        throw new ApiError(401, 'INVALID_ACCESS_TOKEN', 'The access token has no user id.');
+      const { userId, ...body } = req.body ?? {};
+      if (typeof userId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(userId)) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid order owner.');
       }
-
-      const input = validateCreatePayment(req.body);
-      const idempotencyKey = validateIdempotencyKey(req.get('idempotency-key'));
+      const input = validateCreatePayment(body);
+      const idempotencyKey = validateIdempotencyKey(`order:${input.orderId}`);
 
       const { payment, created } = await paymentService.createPayment({
-        userId: req.user.id,
+        userId,
         ...input,
         idempotencyKey
       });
@@ -44,6 +44,20 @@ export function createPaymentController({ paymentService }) {
       const id = validatePaymentId(req.params.id);
       const payment = await paymentService.refundPayment({ id });
       res.status(200).json(payment);
+    }),
+
+    refundThroughOrder: asyncHandler(async (req, res) => {
+      const id = validatePaymentId(req.params.id);
+      const payment = await paymentService.getPayment({ id, user: req.user });
+      if (payment.status !== 'REFUNDED') {
+        if (payment.status !== 'SUCCESS') throw new ApiError(409, 'PAYMENT_NOT_REFUNDABLE', 'Only successful payments can be refunded.');
+        await cancelOrder(payment.orderId, req.get('authorization'));
+      }
+      const updated = await paymentService.getPayment({ id, user: req.user });
+      if (updated.status !== 'REFUNDED') {
+        throw new ApiError(409, 'PAYMENT_REQUIRES_RECONCILIATION', 'The payment needs to be reconciled with its order.');
+      }
+      res.json(updated);
     })
   };
 }

@@ -23,7 +23,22 @@ const server = app.listen(env.port, () => {
   console.log(`order-service listening on :${env.port}`);
 });
 
+let retrying = false;
+const retryTimer = setInterval(async () => {
+  if (retrying) return;
+  retrying = true;
+  try {
+    await orderService.retryPending();
+  } catch {
+    console.error('Unable to check pending order operations');
+  } finally {
+    retrying = false;
+  }
+}, 10000);
+retryTimer.unref();
+
 async function shutdown() {
+  clearInterval(retryTimer);
   server.close();
   await prisma.$disconnect();
   process.exit(0);

@@ -33,21 +33,25 @@ function validationError(res, message) {
 export async function register(req, res) {
   const { fullName, email, password, phone, avatarUrl } = req.body ?? {};
 
-  if (!fullName || !email || !password) {
+  if (typeof fullName !== 'string' || !fullName.trim() || fullName.trim().length > 120 ||
+      typeof email !== 'string' || typeof password !== 'string') {
     return validationError(res, 'fullName, email, and password are required');
   }
 
   const normalizedEmail = String(email).trim().toLowerCase();
-  if (!EMAIL_REGEX.test(normalizedEmail)) {
+  if (normalizedEmail.length > 255 || !EMAIL_REGEX.test(normalizedEmail)) {
     return validationError(res, 'email must be a valid email address');
   }
-  if (String(password).length < 8) {
-    return validationError(res, 'password must be at least 8 characters');
+  if (password.length < 8 || Buffer.byteLength(password) > 72) {
+    return validationError(res, 'password must be at least 8 characters and at most 72 bytes');
   }
-  if (!isValidHttpUrl(avatarUrl)) {
+  if (!isValidHttpUrl(avatarUrl) || avatarUrl?.length > 2048) {
     return validationError(res, 'avatarUrl must use http or https protocol');
   }
 
+  if (phone != null && (typeof phone !== 'string' || phone.length > 30)) {
+    return validationError(res, 'phone must be a string with at most 30 characters');
+  }
   const existingUser = await findUserByEmail(normalizedEmail);
 
   if (existingUser) {
@@ -90,7 +94,8 @@ export async function register(req, res) {
 export async function login(req, res) {
   const { email, password } = req.body ?? {};
 
-  if (!email || !password) {
+  if (typeof email !== 'string' || !email.trim() || email.trim().length > 255 ||
+      typeof password !== 'string' || !password || password.length > 1024) {
     return validationError(res, 'email and password are required');
   }
 
@@ -167,10 +172,16 @@ export async function getMe(req, res) {
 export async function updateMe(req, res) {
   const { fullName, phone, avatarUrl } = req.body ?? {};
 
-  if (avatarUrl !== undefined && !isValidHttpUrl(avatarUrl)) {
+  if (avatarUrl !== undefined && (!isValidHttpUrl(avatarUrl) || avatarUrl?.length > 2048)) {
     return validationError(res, 'avatarUrl must use http or https protocol');
   }
 
+  if (fullName !== undefined && (typeof fullName !== 'string' || !fullName.trim() || fullName.trim().length > 120)) {
+    return validationError(res, 'fullName must have between 1 and 120 characters');
+  }
+  if (phone != null && (typeof phone !== 'string' || phone.length > 30)) {
+    return validationError(res, 'phone must be a string with at most 30 characters');
+  }
   const existing = await getUserById(req.user.sub);
   if (!existing) {
     return res.status(404).json({

@@ -11,9 +11,21 @@ enum OrderStatus {
   PENDING        // created, waiting for payment result
   PAID           // payment succeeded
   PAYMENT_FAILED // payment failed or payment service unavailable
+  APPROVED
+  PROCESSING
+  REJECTED
   CANCELLED
   SHIPPED
   DELIVERED
+}
+
+enum OrderOperation {
+  RESERVE
+  PAY
+  RELEASE_FAILED
+  CLEAR_CART
+  CANCEL
+  REJECT
 }
 
 model Order {
@@ -25,12 +37,25 @@ model Order {
   shippingPhone   String
   shippingAddress String
   paymentId       String?
+  paymentStatus   String?
+  completedAt     DateTime?
+  rejectionReason String?
+  checkoutKey     String?
+  requestHash     String?
+  cartSnapshot    Json?
+  legacyStock     Boolean     @default(false)
+  operation       OrderOperation?
+  operationActor  String?
   items           OrderItem[]
+  history         OrderStatusHistory[]
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([completedAt])
+  @@index([operation, updatedAt])
+  @@unique([userId, checkoutKey])
 }
 
 // Snapshot of the product at purchase time: later price/name changes
@@ -46,4 +71,17 @@ model OrderItem {
   quantity    Int
 
   @@index([orderId])
+  @@index([productId, orderId])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  actorId   String?
+  reason    String?
+  createdAt DateTime    @default(now())
+
+  @@index([orderId, createdAt])
 }

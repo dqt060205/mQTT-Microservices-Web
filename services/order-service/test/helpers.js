@@ -2,6 +2,7 @@
 function matches(order, where = {}) {
   return Object.entries(where).every(([key, value]) => {
     if (value && typeof value === 'object' && Array.isArray(value.in)) return value.in.includes(order[key]);
+    if (value && typeof value === 'object' && 'not' in value) return order[key] !== value.not;
     return order[key] === value;
   });
 }
@@ -12,15 +13,25 @@ const copy = (value) => (value == null ? value : structuredClone(value));
 function createFakePrisma() {
   const orders = [];
   let seq = 0;
-  return {
+  const client = {
     orders,
+    $transaction: (fn) => fn(client),
+    orderStatusHistory: {
+      async create({ data }) {
+        orders.find(({ id }) => id === data.orderId).history.push(copy(data));
+      },
+    },
     order: {
       async create({ data }) {
-        const { items, ...rest } = data;
+        const { items, history, ...rest } = data;
+        if (rest.checkoutKey && orders.some((o) => o.userId === rest.userId && o.checkoutKey === rest.checkoutKey)) {
+          throw Object.assign(new Error('duplicate key'), { code: 'P2002' });
+        }
         const id = `order-${++seq}`;
         const order = {
           id,
           paymentId: null,
+          history: [history.create],
           createdAt: new Date(Date.now() + seq), // strictly increasing for ordering
           ...rest,
           items: items.create.map((item, i) => ({ id: `${id}-item-${i}`, ...item })),
@@ -36,7 +47,7 @@ function createFakePrisma() {
       async findFirst({ where }) {
         return copy(orders.find((o) => matches(o, where)) ?? null);
       },
-      async findMany({ where, skip = 0, take = Infinity }) {
+      async findMany({ where = {}, skip = 0, take = Infinity }) {
         return orders
           .filter((o) => matches(o, where))
           .sort((a, b) => b.createdAt - a.createdAt)
@@ -53,6 +64,7 @@ function createFakePrisma() {
       },
     },
   };
+  return client;
 }
 
 module.exports = { createFakePrisma };

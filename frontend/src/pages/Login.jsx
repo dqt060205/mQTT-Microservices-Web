@@ -34,25 +34,25 @@ export default function Login() {
     <div className="auth">
       <Link to="/" className="logo logo-dark">mQTT<span>.iot</span></Link>
       <form className="panel" onSubmit={submit}>
-        <h1>{creating ? 'Create account' : 'Sign in'}</h1>
+        <h1>{creating ? 'Đăng ký' : 'Đăng nhập'}</h1>
         {error && <p className="state error">{error}</p>}
         {creating && (
-          <label className="field">Your name
+          <label className="field">Họ và tên
             <input value={form.name} onChange={set('name')} required autoComplete="name" />
           </label>
         )}
         <label className="field">Email
           <input type="email" value={form.email} onChange={set('email')} required autoComplete="email" />
         </label>
-        <label className="field">Password
+        <label className="field">Mật khẩu
           <input type="password" value={form.password} onChange={set('password')} required minLength={creating ? 8 : 1} autoComplete={creating ? 'new-password' : 'current-password'} />
-          {creating && <small>At least 8 characters</small>}
+          {creating && <small>Tối thiểu 8 ký tự</small>}
         </label>
-        <button className="btn btn-yellow btn-block" disabled={busy}>{busy ? 'Please wait…' : creating ? 'Create your account' : 'Sign in'}</button>
-        {isMock && !creating && <p className="hint">Demo account: demo@mqtt.dev / demo1234</p>}
+        <button className="btn btn-yellow btn-block" disabled={busy}>{busy ? 'Đang xử lý…' : creating ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
+        {isMock && !creating && <p className="hint">Tài khoản mô phỏng: demo@mqtt.dev / demo1234</p>}
       </form>
       <button className="btn btn-light auth-switch" onClick={() => { setMode(creating ? 'signin' : 'signup'); setError(''); }}>
-        {creating ? 'Already have an account? Sign in' : 'New to mQTT? Create your account'}
+        {creating ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}
       </button>
     </div>
   );

@@ -135,46 +135,28 @@ export function createPaymentService({ prisma, provider, logger = console }) {
     };
   }
 
-  /** Admin route, and the internal route order-service calls when a PAID order is cancelled. */
   async function refundPayment({ id }) {
-    const payment = await prisma.payment.findUnique({ where: { id } });
-
-    if (!payment) {
-      throw new ApiError(404, 'PAYMENT_NOT_FOUND', 'The payment was not found.');
-    }
-
-    if (payment.status === 'REFUNDED') {
-      return toPublicPayment(payment);
-    }
-
-    if (payment.status !== 'SUCCESS') {
-      throw new ApiError(
-        409,
-        'PAYMENT_NOT_REFUNDABLE',
-        'Only successful payments can be refunded.'
-      );
-    }
-
-    try {
-      await provider.refund({ providerRef: payment.providerRef, amount: Number(payment.amount) });
-    } catch (error) {
-      logger.error('Refund rejected for payment ' + id + ': ' + error.message);
-      throw new ApiError(502, 'REFUND_REJECTED', 'The payment provider rejected the refund.');
-    }
-
-    // Only one concurrent refund can flip SUCCESS -> REFUNDED
-    const { count } = await prisma.payment.updateMany({
-      where: { id, status: 'SUCCESS' },
-      data: { status: 'REFUNDED', refundedAt: new Date() }
-    });
-
-    const current = await prisma.payment.findUnique({ where: { id } });
-
-    if (count === 0 && current?.status !== 'REFUNDED') {
-      throw new ApiError(409, 'PAYMENT_NOT_REFUNDABLE', 'Only successful payments can be refunded.');
-    }
-
-    return toPublicPayment(current);
+    const before = await prisma.payment.findUnique({ where: { id } });
+    if (!before) throw new ApiError(404, 'PAYMENT_NOT_FOUND', 'The payment was not found.');
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${before.orderId}))`;
+      const payment = await tx.payment.findUnique({ where: { id } });
+      if (payment.status === 'REFUNDED') return toPublicPayment(payment);
+      if (payment.status !== 'SUCCESS') {
+        throw new ApiError(409, 'PAYMENT_NOT_REFUNDABLE', 'Only successful payments can be refunded.');
+      }
+      try {
+        await provider.refund({ providerRef: payment.providerRef, amount: Number(payment.amount) });
+      } catch {
+        logger.error('Refund rejected for payment ' + id);
+        throw new ApiError(502, 'REFUND_REJECTED', 'The simulated refund could not be completed.');
+      }
+      await tx.payment.updateMany({
+        where: { id, status: 'SUCCESS' },
+        data: { status: 'REFUNDED', refundedAt: new Date() }
+      });
+      return toPublicPayment(await tx.payment.findUnique({ where: { id } }));
+    }, { timeout: 15000, maxWait: 5000 });
   }
 
   return { createPayment, getPayment, listPayments, refundPayment };

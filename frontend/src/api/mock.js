@@ -1,6 +1,7 @@
 // In-browser fake backend (localStorage) so the UI works before the other services exist.
 // Demo account: demo@mqtt.dev / demo1234
 import { getToken } from './token';
+import { CATEGORIES } from '../utils/format.js';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const read = (k, d) => {
@@ -13,18 +14,18 @@ const P = (id, name, category, price, stock, rating, reviewCount, description, b
   ({ id: String(id), name, category, price, stock, rating, reviewCount, description, bullets });
 
 const PRODUCTS = [
-  P(1, 'ESP32-S3 DevKitC-1 (WiFi + BLE)', 'Boards', 189000, 42, 4.7, 1284, 'Dual-core microcontroller with WiFi and Bluetooth 5 for connected sensors and gateways.', ['Dual-core Xtensa LX7 up to 240 MHz', 'WiFi 802.11 b/g/n and Bluetooth 5 LE', '45 programmable GPIO pins', 'Works with Arduino IDE, ESP-IDF and MicroPython']),
-  P(2, 'Raspberry Pi Pico W', 'Boards', 159000, 60, 4.6, 932, 'RP2040 board with onboard WiFi, a good first board for MicroPython.', ['Dual-core Arm Cortex-M0+ at 133 MHz', 'Onboard 2.4 GHz WiFi', '26 GPIO pins, 3 ADC inputs', 'Programmable I/O (PIO) state machines']),
-  P(3, 'Arduino Uno R4 WiFi', 'Boards', 649000, 18, 4.5, 411, 'The classic Uno form factor with a 32-bit Renesas MCU and an ESP32-S3 for connectivity.', ['Renesas RA4M1, 48 MHz', 'Built-in 12x8 LED matrix', 'Qwiic connector', 'Compatible with Uno shields']),
-  P(4, 'STM32 Nucleo-64 F446RE', 'Boards', 399000, 9, 4.8, 276, 'Cortex-M4F development board with an onboard ST-LINK debugger.', ['STM32F446RE, 180 MHz, FPU', 'Onboard ST-LINK/V2-1', 'Arduino Uno V3 and ST morpho headers', 'Supported by STM32CubeIDE and FreeRTOS']),
-  P(5, 'DHT22 Temperature & Humidity Sensor', 'Sensors', 79000, 120, 4.3, 2210, 'Digital sensor with calibrated output for indoor monitoring.', ['Humidity 0-100% RH, temperature -40 to 80 °C', 'Single-wire digital output', '3.3-5 V supply', 'One reading every 2 seconds']),
-  P(6, 'BME280 Pressure, Temperature & Humidity Module', 'Sensors', 95000, 75, 4.6, 640, 'Three environmental sensors in one small I2C/SPI breakout.', ['Pressure 300-1100 hPa', 'I2C and SPI interfaces', 'Low power for battery nodes', '3.3 V logic']),
-  P(7, 'HC-SR501 PIR Motion Sensor', 'Sensors', 29000, 200, 4.2, 3105, 'Passive infrared sensor for presence detection and alarms.', ['Detection range up to 7 m', 'Adjustable delay and sensitivity', '5-20 V supply', 'Digital output pin']),
-  P(8, 'MQ-135 Air Quality Sensor', 'Sensors', 45000, 5, 4.1, 518, 'Gas sensor for ammonia, benzene, smoke and CO2-equivalent monitoring.', ['Analog and digital outputs', 'Needs a short warm-up period', '5 V supply', 'Calibrate before use']),
-  P(9, 'LoRa SX1278 433 MHz Module', 'Wireless', 129000, 33, 4.4, 387, 'Long-range, low-power radio for sensor networks without WiFi.', ['Range of several km in open air', 'SPI interface', '433 MHz band', 'Works with the Arduino LoRa library']),
-  P(10, 'MFRC522 RFID Reader Module (13.56 MHz)', 'Wireless', 49000, 0, 4.5, 1190, 'RFID reader/writer with a card and key fob for access-control projects.', ['Reads MIFARE 1K cards', 'SPI interface', '3.3 V logic', 'Includes 1 card and 1 key fob']),
-  P(11, '4-Channel 5V Relay Module', 'Actuators', 55000, 88, 4.4, 1740, 'Opto-isolated relays to switch lamps, pumps and other mains loads from a microcontroller.', ['4 channels, 10 A / 250 VAC contacts', 'Optocoupler isolation', 'Active-low trigger', 'Status LED per channel']),
-  P(12, 'SSD1306 0.96" OLED Display (I2C)', 'Displays', 59000, 150, 4.6, 2860, 'Compact 128x64 monochrome OLED for sensor readouts and menus.', ['128x64 pixels, I2C', 'Self-lit, high contrast', '3.3-5 V supply', 'Adafruit_SSD1306 and U8g2 libraries']),
+  P(1, 'ESP32-S3 DevKitC-1 (WiFi + BLE)', 'Boards', 189000, 42, 4.7, 1284, 'Vi điều khiển hai nhân có Wi-Fi và Bluetooth 5, dùng cho cảm biến và cổng kết nối.', ['Xtensa LX7 hai nhân, tối đa 240 MHz', 'WiFi 802.11 b/g/n and Bluetooth 5 LE', '45 chân GPIO lập trình được', 'Hỗ trợ Arduino IDE, ESP-IDF và MicroPython']),
+  P(2, 'Raspberry Pi Pico W', 'Boards', 159000, 60, 4.6, 932, 'Bo RP2040 tích hợp Wi-Fi, phù hợp để bắt đầu với MicroPython.', ['Arm Cortex-M0+ hai nhân, 133 MHz', 'Wi-Fi 2,4 GHz tích hợp', '26 chân GPIO, 3 ngõ vào ADC', 'Máy trạng thái I/O lập trình được (PIO)']),
+  P(3, 'Arduino Uno R4 WiFi', 'Boards', 649000, 18, 4.5, 411, 'Bo kiểu dáng Uno, dùng vi điều khiển Renesas 32 bit và ESP32-S3 để kết nối.', ['Renesas RA4M1, 48 MHz', 'Ma trận LED 12×8 tích hợp', 'Đầu nối Qwiic', 'Tương thích mạch mở rộng Uno']),
+  P(4, 'STM32 Nucleo-64 F446RE', 'Boards', 399000, 9, 4.8, 276, 'Bo phát triển Cortex-M4F tích hợp bộ gỡ lỗi ST-LINK.', ['STM32F446RE, 180 MHz, FPU', 'ST-LINK/V2-1 tích hợp', 'Hàng chân Arduino Uno V3 và ST morpho', 'Hỗ trợ STM32CubeIDE và FreeRTOS']),
+  P(5, 'Cảm biến nhiệt độ độ ẩm DHT22', 'Sensors', 79000, 120, 4.3, 2210, 'Cảm biến số đã hiệu chuẩn, dùng để theo dõi môi trường trong nhà.', ['Độ ẩm 0–100% RH, nhiệt độ -40 đến 80 °C', 'Ngõ ra số một dây', 'Nguồn 3,3–5 V', 'Đọc một lần mỗi 2 giây']),
+  P(6, 'Mô-đun BME280 đo áp suất, nhiệt độ và độ ẩm', 'Sensors', 95000, 75, 4.6, 640, 'Ba chức năng đo môi trường trên cùng mô-đun I2C/SPI.', ['Áp suất 300–1100 hPa', 'Giao tiếp I2C và SPI', 'Tiêu thụ thấp, phù hợp thiết bị dùng pin', 'Mức logic 3,3 V']),
+  P(7, 'Cảm biến chuyển động PIR HC-SR501', 'Sensors', 29000, 200, 4.2, 3105, 'Cảm biến hồng ngoại thụ động dùng để phát hiện chuyển động và báo động.', ['Phạm vi phát hiện tới 7 m', 'Chỉnh được độ trễ và độ nhạy', 'Nguồn 5–20 V', 'Chân ngõ ra số']),
+  P(8, 'Cảm biến chất lượng không khí MQ-135', 'Sensors', 45000, 5, 4.1, 518, 'Cảm biến khí dùng để theo dõi amoniac, benzen, khói và nồng độ CO₂ tương đương.', ['Ngõ ra tương tự và số', 'Cần thời gian làm nóng', 'Nguồn 5 V', 'Hiệu chuẩn trước khi sử dụng']),
+  P(9, 'Mô-đun LoRa SX1278 433 MHz', 'Wireless', 129000, 33, 4.4, 387, 'Mô-đun vô tuyến tầm xa, tiêu thụ thấp cho mạng cảm biến.', ['Tầm hoạt động vài kilômét ở khu vực thoáng', 'Giao tiếp SPI', 'Băng tần 433 MHz', 'Hỗ trợ thư viện Arduino LoRa']),
+  P(10, 'Mô-đun RFID MFRC522 (13,56 MHz)', 'Wireless', 49000, 0, 4.5, 1190, 'Đầu đọc và ghi RFID kèm thẻ và móc khóa cho dự án kiểm soát truy cập.', ['Đọc thẻ MIFARE 1K', 'Giao tiếp SPI', 'Mức logic 3,3 V', 'Kèm một thẻ và một móc khóa']),
+  P(11, 'Mô-đun relay 4 kênh 5 V', 'Actuators', 55000, 88, 4.4, 1740, 'Relay cách ly quang để vi điều khiển đóng ngắt đèn hoặc bơm.', ['4 kênh, tiếp điểm 10 A / 250 VAC', 'Cách ly quang', 'Kích mức thấp', 'Đèn LED báo trạng thái từng kênh']),
+  P(12, 'Màn hình OLED SSD1306 0,96″ (I2C)', 'Displays', 59000, 150, 4.6, 2860, 'OLED đơn sắc 128×64 nhỏ gọn để hiển thị số đo và danh sách điều khiển.', ['128×64 điểm ảnh, I2C', 'Tự phát sáng, độ tương phản cao', 'Nguồn 3,3–5 V', 'Thư viện Adafruit_SSD1306 và U8g2']),
 ];
 
 // Admin edits are saved in localStorage; until the first edit the seed list above is used.
@@ -33,23 +34,23 @@ const products = () => read(PRODUCT_KEY, PRODUCTS);
 const saveProducts = (list) => write(PRODUCT_KEY, list);
 
 const TUTORIALS = [
-  { id: 't1', productId: '1', title: 'Blink an LED on ESP32-S3 with Arduino IDE', level: 'Beginner', minutes: 10, summary: 'Install the board package, upload your first sketch and check the serial monitor.' },
-  { id: 't2', productId: '1', title: 'Publish sensor data over MQTT from an ESP32', level: 'Intermediate', minutes: 25, summary: 'Connect to WiFi, reach a broker and publish JSON readings every few seconds.' },
-  { id: 't3', productId: '5', title: 'Read temperature and humidity with a DHT22', level: 'Beginner', minutes: 15, summary: 'Wire the sensor, read values and handle failed readings.' },
-  { id: 't4', productId: '12', title: 'Show sensor readings on an SSD1306 OLED', level: 'Beginner', minutes: 20, summary: 'Draw text and simple graphics over I2C.' },
-  { id: 't5', productId: '10', title: 'Build a door lock with MFRC522 and a relay', level: 'Intermediate', minutes: 40, summary: 'Read card UIDs and switch a relay for authorized cards.' },
-  { id: 't6', productId: '4', title: 'Blink with FreeRTOS tasks on STM32 Nucleo', level: 'Intermediate', minutes: 30, summary: 'Create two tasks with CubeIDE and share a queue.' },
+  { id: 't1', productId: '1', title: 'Nhấp nháy LED trên ESP32-S3 bằng Arduino IDE', level: 'Beginner', minutes: 10, summary: 'Cài gói bo mạch, nạp chương trình đầu tiên và xem kết quả ở màn hình nối tiếp.' },
+  { id: 't2', productId: '1', title: 'Gửi dữ liệu cảm biến từ ESP32 qua MQTT', level: 'Intermediate', minutes: 25, summary: 'Kết nối Wi-Fi và broker để gửi số đo dạng JSON.' },
+  { id: 't3', productId: '5', title: 'Đọc nhiệt độ và độ ẩm với DHT22', level: 'Beginner', minutes: 15, summary: 'Đấu nối cảm biến, đọc số đo và xử lý lần đọc lỗi.' },
+  { id: 't4', productId: '12', title: 'Hiển thị số đo trên màn hình OLED SSD1306', level: 'Beginner', minutes: 20, summary: 'Hiển thị văn bản và hình đơn giản qua I2C.' },
+  { id: 't5', productId: '10', title: 'Mô phỏng khóa cửa với MFRC522 và relay', level: 'Intermediate', minutes: 40, summary: 'Đọc UID thẻ và điều khiển relay khi nhận thẻ hợp lệ.' },
+  { id: 't6', productId: '4', title: 'Nhấp nháy LED bằng tác vụ FreeRTOS trên STM32 Nucleo', level: 'Intermediate', minutes: 30, summary: 'Tạo hai tác vụ trong CubeIDE và trao đổi dữ liệu qua hàng đợi.' },
 ];
 
 // ---- users ----
 const users = () => {
   const list = read('mqtt_mock_users', []);
   if (!list.length) {
-    list.push({ id: 'u1', name: 'Demo User', email: 'demo@mqtt.dev', password: 'demo1234', role: 'user' });
+    list.push({ id: 'u1', name: 'Người dùng mô phỏng', email: 'demo@mqtt.dev', password: 'demo1234', role: 'user' });
     write('mqtt_mock_users', list);
   }
   if (!list.some((u) => u.role === 'admin')) {
-    list.push({ id: 'u0', name: 'Admin', email: 'admin@mqtt.dev', password: 'admin1234', role: 'admin' });
+    list.push({ id: 'u0', name: 'Quản trị viên', email: 'admin@mqtt.dev', password: 'admin1234', role: 'admin' });
     write('mqtt_mock_users', list);
   }
   return list;
@@ -58,21 +59,21 @@ const publicUser = ({ password, ...u }) => u;
 const tokenFor = (u) => `mock.${u.id}`;
 function currentUser() {
   const u = users().find((x) => tokenFor(x) === getToken());
-  if (!u) throw fail('Please sign in', 401);
+  if (!u) throw fail('Vui lòng đăng nhập', 401);
   return u;
 }
 
 export async function login(email, password) {
   await delay();
   const u = users().find((x) => x.email === email.trim().toLowerCase() && x.password === password);
-  if (!u) throw fail('Invalid email or password', 401);
+  if (!u) throw fail('Email hoặc mật khẩu chưa đúng', 401);
   return { token: tokenFor(u), user: publicUser(u) };
 }
 export async function register({ name, email, password }) {
   await delay();
   const list = users();
   const mail = email.trim().toLowerCase();
-  if (list.some((u) => u.email === mail)) throw fail('This email is already registered', 409);
+  if (list.some((u) => u.email === mail)) throw fail('Email này đã được đăng ký', 409);
   const u = { id: `u${Date.now()}`, name, email: mail, password, role: 'user' };
   write('mqtt_mock_users', [...list, u]);
   return { token: tokenFor(u), user: publicUser(u) };
@@ -95,7 +96,7 @@ export async function listProducts({ q, category } = {}) {
 export async function getProduct(id) {
   await delay(80);
   const p = products().find((x) => x.id === String(id));
-  if (!p) throw fail('Product not found', 404);
+  if (!p) throw fail('Không tìm thấy sản phẩm', 404);
   return p;
 }
 export async function getTutorialsByProduct(productId) {
@@ -132,15 +133,14 @@ export async function searchProducts({ q, category, sort = 'newest', minPrice, m
 }
 
 // slug = name so the category filter (which compares names) keeps working
-const CATEGORY_NAMES = ['Boards', 'Sensors', 'Wireless', 'Actuators', 'Displays'];
 export async function listCategories() {
   await delay(50);
-  return CATEGORY_NAMES.map((name) => ({ id: name, name, slug: name }));
+  return CATEGORIES.map((name) => ({ id: name, name, slug: name }));
 }
 
 // ---- product admin ----
 function requireAdmin() {
-  if (currentUser().role !== 'admin') throw fail('Administrator permission is required.', 403);
+  if (currentUser().role !== 'admin') throw fail('Bạn cần quyền quản trị.', 403);
 }
 const fromForm = (f) => ({
   name: f.name.trim(),
@@ -156,7 +156,7 @@ export async function createProduct(form) {
   requireAdmin();
   const list = products();
   const data = fromForm(form);
-  if (list.some((p) => p.sku === data.sku)) throw fail('A product with this SKU already exists.', 409);
+  if (list.some((p) => p.sku === data.sku)) throw fail('Mã SKU đã được sử dụng.', 409);
   const product = { ...data, id: String(Date.now()), createdAt: Date.now() };
   saveProducts([product, ...list]);
   return product;
@@ -166,9 +166,9 @@ export async function updateProduct(id, form) {
   requireAdmin();
   const list = products();
   const index = list.findIndex((p) => p.id === String(id));
-  if (index < 0) throw fail('Product was not found.', 404);
+  if (index < 0) throw fail('Không tìm thấy sản phẩm.', 404);
   const data = fromForm(form);
-  if (list.some((p) => p.sku === data.sku && p.id !== list[index].id)) throw fail('A product with this SKU already exists.', 409);
+  if (list.some((p) => p.sku === data.sku && p.id !== list[index].id)) throw fail('Mã SKU đã được sử dụng.', 409);
   list[index] = { ...list[index], ...data };
   saveProducts(list);
   return list[index];
@@ -177,7 +177,7 @@ export async function deleteProduct(id) {
   await delay(150);
   requireAdmin();
   const list = products();
-  if (!list.some((p) => p.id === String(id))) throw fail('Product was not found.', 404);
+  if (!list.some((p) => p.id === String(id))) throw fail('Không tìm thấy sản phẩm.', 404);
   saveProducts(list.filter((p) => p.id !== String(id)));
 }
 
@@ -214,11 +214,11 @@ export async function createOrder(shipping) {
   await delay(500);
   const user = currentUser();
   const cart = read(cartKey(), []);
-  if (!cart.length) throw fail('Cart is empty');
+  if (!cart.length) throw fail('Giỏ hàng đang trống');
   const items = cart.map((i) => {
     const p = products().find((x) => x.id === i.productId);
-    if (!p) throw fail('A product in your cart is no longer available', 409);
-    if (p.stock < i.quantity) throw fail(`Not enough stock for "${p.name}"`, 409);
+    if (!p) throw fail('Có sản phẩm trong giỏ đã ngừng bán', 409);
+    if (p.stock < i.quantity) throw fail(`Không đủ tồn kho cho “${p.name}”`, 409);
     return { id: `oi${Math.random().toString(36).slice(2)}`, productId: p.id, productName: p.name, unitPrice: p.price, quantity: i.quantity };
   });
   const order = {
@@ -244,9 +244,9 @@ export async function cancelOrder(id) {
   const user = currentUser();
   const orders = read('mqtt_mock_orders', []);
   const order = orders.find((o) => o.id === id && o.userId === user.id);
-  if (!order) throw fail('Order not found', 404);
+  if (!order) throw fail('Không tìm thấy đơn hàng', 404);
   if (!['PENDING', 'PAYMENT_FAILED', 'PAID'].includes(order.status)) {
-    throw fail(`Orders with status ${order.status} cannot be cancelled`, 409);
+    throw fail(`Trạng thái hiện tại không cho phép hủy đơn`, 409);
   }
   order.status = 'CANCELLED';
   write('mqtt_mock_orders', orders);

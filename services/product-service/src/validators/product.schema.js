@@ -4,6 +4,7 @@ const { slugify } = require('../utils/slug');
 const httpUrlSchema = z
   .string()
   .trim()
+  .max(2048)
   .url('Invalid image URL')
   .refine((value) => /^https?:\/\//i.test(value), {
     message: 'Image URL must use http or https protocol',
@@ -12,14 +13,18 @@ const httpUrlSchema = z
   .nullable()
   .or(z.literal(''));
 
+const decimalInput = z.union([z.number(), z.string().trim().regex(/^\d+(?:\.\d{1,2})?$/).transform(Number)]);
+const priceSchema = decimalInput.pipe(z.number().positive().max(9999999999.99))
+  .refine((value) => Number(value.toFixed(2)) === value, 'Price can have at most two decimal places');
+
 const createProductSchema = z
   .object({
     name: z.string().trim().min(1, 'Product name is required').max(180),
     slug: z.string().trim().min(1).max(200).optional(),
     sku: z.string().trim().min(1, 'SKU is required').max(80).transform((v) => v.toUpperCase()),
     description: z.string().trim().max(5000).optional().nullable(),
-    price: z.coerce.number().positive('Price must be greater than 0'),
-    stock: z.coerce.number().int().min(0, 'Stock cannot be negative').default(0),
+    price: priceSchema,
+    stock: decimalInput.pipe(z.number().int().min(0).max(2147483647)).default(0),
     imageUrl: httpUrlSchema,
     categoryId: z.string().uuid('Invalid category ID').optional().nullable(),
   })
@@ -36,8 +41,9 @@ const updateProductSchema = z
     slug: z.string().trim().min(1).max(200).optional(),
     sku: z.string().trim().min(1).max(80).transform((v) => v.toUpperCase()).optional(),
     description: z.string().trim().max(5000).optional().nullable(),
-    price: z.coerce.number().positive('Price must be greater than 0').optional(),
-    stock: z.coerce.number().int().min(0, 'Stock cannot be negative').optional(),
+    price: priceSchema.optional(),
+    isActive: z.boolean().optional(),
+    lowStockThreshold: z.number().int().min(0).max(1000000).optional(),
     imageUrl: httpUrlSchema,
     categoryId: z.string().uuid('Invalid category ID').optional().nullable(),
   })
@@ -51,10 +57,11 @@ const updateProductSchema = z
   });
 
 const listProductsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  search: z.string().trim().optional(),
-  category: z.string().trim().optional(),
+  search: z.string().trim().max(160).optional(),
+  category: z.string().trim().max(140).optional(),
+  stockStatus: z.enum(['out', 'low', 'available']).optional(),
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   inStock: z

@@ -3,25 +3,39 @@ import { sanitizeText } from '../utils/sanitize.js';
 
 const BASE = import.meta.env.VITE_API_URL || '/api';
 
-// The services do not answer errors in the same shape:
-//   { message }  /  { message, details: [{ path, message }] }  /  { error: { message } }  /  { error: "text" }
+const ERROR_LABELS = {
+  400: 'Dữ liệu chưa hợp lệ. Vui lòng kiểm tra các trường đã nhập.',
+  401: 'Thông tin đăng nhập chưa đúng hoặc phiên đã hết hạn.',
+  403: 'Bạn không có quyền thực hiện thao tác này.',
+  404: 'Không tìm thấy dữ liệu cần truy cập.',
+  409: 'Dữ liệu đã thay đổi hoặc bị trùng. Vui lòng tải lại và thử lại.',
+  429: 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.',
+};
+
 function errorMessage(data, status) {
   const nested = typeof data?.error === 'string' ? data.error : data?.error?.message;
-  const base = data?.message || nested || `Request failed (${status})`;
-  const detail = Array.isArray(data?.details) ? data.details[0]?.message : null;
-  return detail ? `${base}: ${detail}` : base;
+  const message = data?.message || nested || '';
+  if (/^(Linh kiện không còn|Đang chờ|Yêu cầu đã được|Quá nhiều|Đã vượt quá|Request bị)/.test(message)) return message;
+  if (data?.error?.code === 'USER_EXISTS') return 'Địa chỉ email này đã được đăng ký.';
+  if (/available stock|quantity that is no longer available/i.test(message)) return 'Số lượng yêu cầu vượt quá tồn kho khả dụng.';
+  if (/move.*products.*categor/i.test(message)) return 'Hãy chuyển các sản phẩm sang danh mục khác trước khi xóa.';
+  if (/already exists.*review|review already exists/i.test(message)) return 'Bạn đã đánh giá sản phẩm này.';
+  if (/cannot change stock/i.test(message)) return 'Tồn kho đã thay đổi hoặc số lượng điều chỉnh không hợp lệ.';
+  if (/account has been disabled/i.test(message)) return 'Tài khoản của bạn đã bị khóa.';
+  return ERROR_LABELS[status] ?? 'Máy chủ chưa xử lý được yêu cầu. Vui lòng thử lại.';
 }
 
-async function request(path, { method = 'GET', body, auth = true } = {}) {
+async function request(path, { method = 'GET', body, auth = true, idempotencyKey } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   const token = getToken();
   if (auth && token) headers.Authorization = `Bearer ${token}`;
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 
   let res;
   try {
     res = await fetch(`${BASE}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   } catch {
-    throw new Error('Cannot reach the server. Check that the API gateway is running.');
+    throw new Error('Không kết nối được với máy chủ. Vui lòng thử lại.');
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
@@ -72,6 +86,17 @@ const SORTS = {
 };
 
 export const listCategories = async () => toList(await request('/categories', { auth: false }));
+
+export async function saveCategory(id, body) {
+  const category = await request(id ? `/categories/${encodeURIComponent(id)}` : '/categories', { method: id ? 'PATCH' : 'POST', body });
+  categoryCache.at = 0;
+  return category;
+}
+
+export async function deleteCategory(id) {
+  await request(`/categories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  categoryCache.at = 0;
+}
 
 // The pages filter by a display name ("Boards"), the backend by slug ("development-boards").
 let categoryCache = { at: 0, list: [] };
@@ -138,15 +163,36 @@ const toPayload = (f) => ({
   sku: sanitizeText(f.sku),
   description: sanitizeText(f.description),
   price: Number(f.price),
-  stock: Number(f.stock),
   imageUrl: sanitizeText(f.imageUrl) || null,
   categoryId: f.categoryId || null,
 });
 export const createProduct = async (form) =>
-  withNumericPrice(await request('/products', { method: 'POST', body: toPayload(form) }));
+  withNumericPrice(await request('/products', { method: 'POST', body: { ...toPayload(form), stock: Number(form.stock) } }));
 export const updateProduct = async (id, form) =>
-  withNumericPrice(await request(`/products/${encodeURIComponent(id)}`, { method: 'PATCH', body: toPayload(form) }));
+  withNumericPrice(await request(`/products/${encodeURIComponent(id)}`, {
+    method: 'PATCH', body: { ...toPayload(form), isActive: form.isActive },
+  }));
 export const deleteProduct = (id) => request(`/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+function query(params) {
+  return new URLSearchParams(Object.entries(params).filter(([, value]) => value != null && value !== '')).toString();
+}
+
+export const adminListProducts = (filters) => request(`/products/admin?${query(filters)}`);
+export const adminGetProduct = (id) => request(`/products/admin/${encodeURIComponent(id)}`);
+export const inventorySummary = () => request('/products/admin/summary');
+export const inventoryHistory = (id, page) => request(`/products/${encodeURIComponent(id)}/inventory?${query({ page })}`);
+export const adjustInventory = (id, body) => request(`/products/${encodeURIComponent(id)}/inventory`, { method: 'POST', body });
+export const updateLowStockThreshold = (id, lowStockThreshold) =>
+  request(`/products/${encodeURIComponent(id)}`, { method: 'PATCH', body: { lowStockThreshold } });
+
+const reviewsPath = (id) => `/products/${encodeURIComponent(id)}/reviews`;
+export const listReviews = (id, filters) => request(`${reviewsPath(id)}?${query(filters)}`, { auth: false });
+export const getMyReview = (id) => request(`${reviewsPath(id)}/mine`);
+export const saveReview = (id, editing, body) => request(`${reviewsPath(id)}${editing ? '/mine' : ''}`, { method: editing ? 'PATCH' : 'POST', body });
+export const deleteReview = (id) => request(`${reviewsPath(id)}/mine`, { method: 'DELETE' });
+export const adminListReviews = (filters) => request(`/products/admin/reviews?${query(filters)}`);
+export const moderateReview = (id, body) => request(`/products/admin/reviews/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 
 // ---- cart (items are enriched with their product for display) ----
 export const getCart = async () => {
@@ -168,14 +214,13 @@ export const updateCartItem = (itemId, quantity) =>
 export const removeCartItem = (itemId) => request(`/cart/items/${itemId}`, { method: 'DELETE' });
 
 // ---- orders (order-service) ----
-export const createOrder = (shipping) =>
-  request('/orders', {
-    method: 'POST',
-    body: {
-      shippingName: sanitizeText(shipping.shippingName),
-      shippingPhone: sanitizeText(shipping.shippingPhone),
-      shippingAddress: sanitizeText(shipping.shippingAddress),
-    },
-  });
+export const createOrder = (shipping = {}, idempotencyKey) =>
+  request('/orders', { method: 'POST', body: shipping, idempotencyKey });
 export const listOrders = async () => toList(await request('/orders?limit=50'));
-export const cancelOrder = (id) => request(`/orders/${id}/cancel`, { method: 'PATCH' });
+export const listOrderPage = (filters) => request(`/orders?${query(filters)}`);
+export const getOrder = (id) => request(`/orders/${encodeURIComponent(id)}`);
+export const cancelOrder = (id) => request(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'PATCH' });
+export const adminListOrders = (filters) => request(`/orders/all?${query(filters)}`);
+export const rejectOrder = (id, reason) => request(`/orders/${encodeURIComponent(id)}/reject`, { method: 'PATCH', body: { reason } });
+export const updateOrder = (id, status) => request(`/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } });
+export const orderReport = (year, month) => request(`/orders/report?${query({ year, month })}`);

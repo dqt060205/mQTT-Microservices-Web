@@ -7,6 +7,8 @@ const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 
+const ORDER_ID = 'a1111111-1111-4111-8111-111111111111';
+const USER2 = 'b2222222-2222-4222-8222-222222222222';
 const token = jwt.sign({ sub: 'u1', role: 'user' }, 'test-secret');
 const auth = { Authorization: `Bearer ${token}` };
 const adminToken = jwt.sign({ sub: 'a1', role: 'ADMIN' }, 'test-secret');
@@ -75,7 +77,7 @@ test('GET /api/orders applies pagination defaults', async () => {
 
 test('PATCH /api/orders/:id/cancel returns the cancelled order', async () => {
   const { app } = buildApp();
-  const res = await request(app).patch('/api/orders/o1/cancel').set(auth);
+  const res = await request(app).patch(`/api/orders/${ORDER_ID}/cancel`).set(auth);
   assert.equal(res.status, 200);
   assert.equal(res.body.status, 'CANCELLED');
 });
@@ -83,19 +85,19 @@ test('PATCH /api/orders/:id/cancel returns the cancelled order', async () => {
 test('GET /api/orders/all is admin only', async () => {
   const { app, calls } = buildApp();
   assert.equal((await request(app).get('/api/orders/all').set(auth)).status, 403);
-  const res = await request(app).get('/api/orders/all?userId=u2&status=PAID').set(adminAuth);
+  const res = await request(app).get(`/api/orders/all?userId=${USER2}&status=PAID`).set(adminAuth);
   assert.equal(res.status, 200);
-  assert.equal(calls.list.userId, 'u2');
+  assert.equal(calls.list.userId, USER2);
   assert.equal(calls.list.status, 'PAID');
 });
 
 test('PATCH /api/orders/:id/status is admin only and validated', async () => {
   const { app, calls } = buildApp();
-  const user = await request(app).patch('/api/orders/o1/status').set(auth).send({ status: 'SHIPPED' });
+  const user = await request(app).patch(`/api/orders/${ORDER_ID}/status`).set(auth).send({ status: 'SHIPPED' });
   assert.equal(user.status, 403);
-  const bad = await request(app).patch('/api/orders/o1/status').set(adminAuth).send({ status: 'PAID' });
+  const bad = await request(app).patch(`/api/orders/${ORDER_ID}/status`).set(adminAuth).send({ status: 'PAID' });
   assert.equal(bad.status, 400);
-  const ok = await request(app).patch('/api/orders/o1/status').set(adminAuth).send({ status: 'SHIPPED' });
+  const ok = await request(app).patch(`/api/orders/${ORDER_ID}/status`).set(adminAuth).send({ status: 'SHIPPED' });
   assert.equal(ok.status, 200);
-  assert.deepEqual(calls.updateStatus, { id: 'o1', status: 'SHIPPED' });
+  assert.deepEqual(calls.updateStatus, { id: ORDER_ID, status: 'SHIPPED', userId: 'a1' });
 });

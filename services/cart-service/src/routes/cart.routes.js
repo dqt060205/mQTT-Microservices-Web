@@ -4,7 +4,7 @@ const { AppError } = require('../lib/errors');
 const { authenticate } = require('../middlewares/auth');
 
 const addItemSchema = z.object({
-  productId: z.string().trim().min(1),
+  productId: z.string().uuid(),
   quantity: z.number().int().positive().max(999),
 });
 const updateItemSchema = z.object({

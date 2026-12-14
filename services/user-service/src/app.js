@@ -56,7 +56,11 @@ app.get('/ready', async (_req, res) => {
 app.use('/api/users', userRoutes);
 
 app.use((err, req, res, next) => {
-  console.error('Unhandled error:', err);
+  if (err.code === 'P2002') return res.status(409).json({ success: false, error: { code: 'USER_EXISTS', message: 'An account with this email already exists' } });
+  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') {
+    return res.status(err.status).json({ success: false, error: { code: 'INVALID_BODY', message: 'Invalid request body' } });
+  }
+  console.error('User request failed:', err.code ?? err.name);
   res.status(500).json({
     success: false,
     error: {

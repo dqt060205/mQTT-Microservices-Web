@@ -16,7 +16,6 @@ router.get('/', (_req, res) => {
       services: Object.values(config.services).map((srv) => ({
         id: srv.id,
         name: srv.name,
-        targetUrl: srv.url,
         routes: srv.routes,
         description: srv.description,
       })),
@@ -57,7 +56,6 @@ router.get('/services/health', async (_req, res) => {
         return {
           id: srv.id,
           name: srv.name,
-          url: srv.url,
           status: response.ok ? 'UP' : 'DEGRADED',
           statusCode: response.status,
           latencyMs,
@@ -66,7 +64,6 @@ router.get('/services/health', async (_req, res) => {
         return {
           id: srv.id,
           name: srv.name,
-          url: srv.url,
           status: 'DOWN',
           error: err.name === 'TimeoutError' ? 'Request timed out (2s)' : err.message,
         };

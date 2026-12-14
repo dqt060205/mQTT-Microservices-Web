@@ -16,8 +16,10 @@ function authenticate(req, res, next) {
   }
   try {
     const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
+    const id = payload.sub ?? payload.id;
+    if (typeof id !== 'string' || !id || id.length > 64) throw new Error('Missing token subject');
     req.user = {
-      id: String(payload.sub ?? payload.id),
+      id,
       role: normalizeRole(payload.role ?? payload.roles),
     };
     req.token = token;

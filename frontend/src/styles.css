@@ -97,8 +97,25 @@ header { background: var(--navy); color: #fff; position: sticky; top: 0; z-index
 .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-top: 14px; }
 .tile { border-radius: 10px; padding: 16px; font-size: 16px; font-weight: 600; color: var(--text); border: 1px solid var(--border); display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s; }
-.tile span { font-size: 22px; }
+.category-image {
+  width: 52px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 6px;
+  background: url('/images/component-categories.png') var(--category-position, 0% 0%) / 300% 200% no-repeat;
+}
+.cat-Sensors { --category-position: 50% 0%; }
+.cat-Wireless { --category-position: 100% 0%; }
+.cat-Actuators { --category-position: 0% 100%; }
+.cat-Displays { --category-position: 50% 100%; }
+.cat-Accessories { --category-position: 100% 100%; }
 .tile:hover { text-decoration: none; color: var(--text); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.reviews { margin: 18px 0; }
+.review-distribution { display: grid; gap: 3px; max-width: 245px; margin: 10px 0; }
+.review-distribution label { display: grid; grid-template-columns: 48px 1fr 35px; gap: 8px; align-items: center; }
+.review-form { margin-top: 12px; max-width: 520px; }
+.review-form .btn { margin-right: 8px; }
+.order-timeline { line-height: 1.7; }
 
 /* ---------- product grid ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 16px; }
@@ -122,6 +139,8 @@ header { background: var(--navy); color: #fff; position: sticky; top: 0; z-index
 .pimg-md { width: 100%; aspect-ratio: 1 / 1; font-size: 60px; }
 .pimg-lg { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; font-size: 116px; }
 .pimg-sm { width: 92px; height: 92px; font-size: 38px; }
+.pimg-catalog { background: #e1e7ef; overflow: hidden; }
+.pimg-catalog span { display: block; width: 100%; background-repeat: no-repeat; }
 .cat-Boards { background: #e0f2fe; }
 .cat-Sensors { background: #dcfce7; }
 .cat-Wireless { background: #f3e8ff; }
@@ -194,14 +213,8 @@ select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; backgr
 .filter-price input { width: 100px; }
 .filter-price .btn { padding: 5px 12px; }
 .filter-check { cursor: pointer; }
-.pager { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 24px 0 4px; }
-.pager-info { margin: 0; color: var(--muted); }
-.pager-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; align-items: center; }
-.pager .btn { padding: 6px 12px; border-radius: 6px; background: #fff; border-color: var(--border); }
-.pager .btn:disabled { opacity: .45; cursor: default; }
-.pager-num.current { background: var(--navy); color: #fff; border-color: var(--navy); }
-.pager-num.current:hover { color: #fff; }
-.pager-gap { color: var(--muted); padding: 0 2px; }
+.list-continuation { margin: 24px 0 4px; min-height: 1px; text-align: center; color: var(--muted); }
+.list-continuation > p { margin: 0 0 8px; }
 
 /* ---------- admin ---------- */
 .admin-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }

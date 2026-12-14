@@ -21,7 +21,7 @@ async function request(baseUrl, path, { method = 'GET', token, internal = false,
       signal: AbortSignal.timeout(env.requestTimeoutMs),
     });
   } catch {
-    throw new AppError(503, `Upstream service unreachable (${baseUrl})`);
+    throw new AppError(503, 'Upstream service temporarily unavailable');
   }
 
   const data = await res.json().catch(() => null);

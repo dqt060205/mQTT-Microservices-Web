@@ -7,6 +7,7 @@ const prisma = require('./lib/prisma');
 const { createProductRouter } = require('./routes/product.routes');
 const { createCategoryRouter } = require('./routes/category.routes');
 const { createInternalRouter } = require('./routes/internal.routes');
+const { createReviewRouter } = require('./routes/review.routes');
 const { notFound, errorHandler } = require('./middlewares/error');
 
 function buildCorsOptions() {
@@ -26,7 +27,7 @@ function buildCorsOptions() {
   };
 }
 
-function createApp({ productService, categoryService }) {
+function createApp({ productService, categoryService, reviewService }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -45,6 +46,7 @@ function createApp({ productService, categoryService }) {
     }
   });
 
+  if (reviewService) app.use('/api/products', createReviewRouter(reviewService));
   app.use('/api/products', createProductRouter(productService));
   app.use('/api/categories', createCategoryRouter(categoryService));
   app.use('/internal', createInternalRouter(productService));

@@ -1,6 +1,6 @@
 # Thiết kế API — mQTT
 
-Tài liệu mô tả các API mà frontend gọi qua **API Gateway**. Nội dung được viết theo đúng code hiện tại của từng service (user, product, cart, order, payment, tutorial). Chỗ nào code chưa nhất quán hoặc chưa làm xong thì được ghi rõ ở mục [Giới hạn đã biết](#10-giới-hạn-đã-biết-và-việc-cần-làm).
+Tài liệu mô tả các API mà frontend gọi qua **API Gateway**. Nội dung được viết theo đúng code hiện tại của từng service (user, product, cart, order, payment, tutorial). Chỗ nào code chưa nhất quán hoặc chưa làm xong thì được ghi rõ ở mục [Triển khai và kiểm thử](#10-triển-khai-bản-cập-nhật-và-kiểm-thử).
 
 ## 1. Quy ước chung
 
@@ -37,7 +37,7 @@ Gateway giữ nguyên đường dẫn và body, không sửa nội dung request/
 ### 1.4 Xác thực và phân quyền
 
 - Đăng nhập hoặc đăng ký để nhận JWT, gửi kèm mọi request cần quyền: `Authorization: Bearer <token>`.
-- JWT ký HS256, hạn **7 ngày**, payload `{ "sub": "<userId>", "role": "USER" | "ADMIN" }`.
+- JWT ký HS256, hạn mặc định **1 giờ** và có thể cấu hình ở User Service. Claim nghiệp vụ gồm `sub` và `role` (`USER` hoặc `ADMIN`).
 - Mỗi service tự kiểm tra token bằng cùng một `JWT_SECRET` (gateway không kiểm tra token).
 - Cột **Quyền** trong các bảng dưới đây: `Public` (không cần token), `User` (token hợp lệ), `Admin` (token có role ADMIN).
 
@@ -232,129 +232,54 @@ Tất cả endpoint cần token (`User`). Mỗi người dùng có đúng một 
 }
 ```
 
-Lỗi: `400` (body sai), `404 Product not found` / `Cart item not found`, `409 Requested quantity exceeds available stock`, `502 Product service is unavailable`. Sản phẩm đã bị xóa khỏi hệ thống sẽ bị bỏ qua khi đọc giỏ, không làm hỏng cả giỏ.
+Lỗi thường gặp gồm `400` khi body sai, `404` khi sản phẩm hoặc dòng giỏ không tồn tại và `409` khi vượt lượng hàng khả dụng. Khi đọc giỏ, dòng của sản phẩm ngừng kinh doanh hoặc đã bị xóa được trả với `product.available: false` để người dùng có thể xóa dòng đó.
 
 ---
 
-## 5. Order Service — `/api/orders`
+## 5. Quản lý cửa hàng và đơn hàng
 
-Tất cả endpoint cần token. Người dùng chỉ thấy đơn của chính mình.
-
-| Method | Đường dẫn | Mô tả |
+| Method | Endpoint | Quyền và hành vi |
 |---|---|---|
-| POST | `/api/orders` | Đặt hàng từ giỏ hiện tại (checkout) |
-| GET | `/api/orders` | Danh sách đơn của tôi |
-| GET | `/api/orders/:id` | Chi tiết một đơn |
-| PATCH | `/api/orders/:id/cancel` | Hủy đơn (Admin hủy được mọi đơn) |
-| GET | `/api/orders/all` | **Admin.** Danh sách đơn của mọi người dùng |
-| PATCH | `/api/orders/:id/status` | **Admin.** Chuyển trạng thái `SHIPPED` / `DELIVERED` |
+| GET | `/api/products/admin` | Admin. Danh sách có cả sản phẩm đã ẩn, lọc `search`, `category`, `stockStatus=out\|low\|available` và sắp xếp. |
+| GET | `/api/products/admin/:id` | Admin. Chi tiết dùng để chỉnh sửa cả sản phẩm đã ẩn. |
+| GET | `/api/products/admin/summary` | Admin. Tổng sản phẩm đang kinh doanh, sắp hết và hết hàng. |
+| PATCH | `/api/products/:id` | Admin. Sửa thông tin, `isActive` và `lowStockThreshold`. |
+| DELETE | `/api/products/:id` | Admin. Chuyển sang ngừng kinh doanh. Snapshot trong đơn cũ vẫn dùng được. |
+| GET / POST | `/api/products/:id/inventory` | Admin. Đọc lịch sử phân trang hoặc ghi `{ delta, reason, expectedStock? }`. `expectedStock` bảo vệ điều chỉnh theo số lượng đã đọc. |
+| POST | `/api/orders` | User. Body `{}` cho checkout mô phỏng. Có thể gửi `Idempotency-Key` dạng UUID để thử lại an toàn. Các trường địa chỉ cũ vẫn là trường tùy chọn. |
+| GET | `/api/orders`, `/api/orders/:id` | User xem đơn của mình. Admin có thể xem chi tiết mọi đơn. |
+| GET | `/api/orders/all` | Admin. Phân trang, lọc `search` theo đầu mã đơn, `status`, `userId`, `from` và `to` dạng ISO 8601. |
+| PATCH | `/api/orders/:id/status` | Admin. Body `{ status }`, chuyển theo state machine. |
+| PATCH | `/api/orders/:id/reject` | Admin. Body `{ reason }`, chỉ áp dụng trước khi duyệt. |
+| PATCH | `/api/orders/:id/cancel` | Chủ đơn hoặc Admin. Chỉ hủy trạng thái phù hợp trước khi giao. |
+| GET | `/api/orders/report?year=2026&month=12` | Admin. Doanh thu, xu hướng năm, trạng thái tháng, top sản phẩm và đơn gần đây. |
+| GET | `/api/products/:id/reviews` | Public. Chỉ review hiển thị. Lọc `rating`, `sort`, `page`, `limit`. Trả cả trung bình và phân bố sao. |
+| POST | `/api/products/:id/reviews` | User đã mua với đơn hoàn thành. Body `{ rating, content }`. Một bản ghi mỗi user/sản phẩm. |
+| GET / PATCH / DELETE | `/api/products/:id/reviews/mine` | User đọc, sửa hoặc ẩn đánh giá của mình. |
+| GET | `/api/products/admin/reviews` | Admin. Lọc điểm, nội dung, trạng thái và thời gian. Kèm lịch sử kiểm duyệt gần nhất. |
+| PATCH | `/api/products/admin/reviews/:id` | Admin. Body `{ status: "HIDDEN" hoặc "VISIBLE", reason }`. |
 
-### POST `/api/orders`
+Giá của từng dòng đơn được chụp lúc checkout. Order lưu bước đang thực hiện trước khi gọi Product hoặc Payment. Batch giữ hàng khóa theo mã đơn, kiểm tra tồn kho trong transaction của Product và ghi lịch sử thay đổi. Có thể thử lại các bước còn dang dở. Giỏ chỉ xóa các dòng còn khớp snapshot đã mua.
 
-Body: thông tin giao hàng.
+Trạng thái đơn từ `PENDING` sang `PAID` (chờ duyệt) hoặc `PAYMENT_FAILED`. Đơn đã thanh toán tiếp tục `APPROVED → PROCESSING → SHIPPED → DELIVERED`, hoặc đi từ `APPROVED` thẳng sang `SHIPPED` khi bỏ qua bước chuẩn bị. Đơn mới hết hàng có thể được ghi `REJECTED`. API trả riêng `paymentStatus`, `shippingStatus`, `processing`, `history` và `rejectionReason`. Nếu yêu cầu hủy đã được ghi nhưng chưa hoàn tiền hoặc hoàn kho xong, order tiếp tục xử lý nền và phản hồi có thể là `502`.
 
-| Trường | Quy tắc |
+Doanh thu chỉ lấy đơn `DELIVERED` và giá snapshot. Biểu đồ tháng dùng `completedAt` theo múi giờ `Asia/Ho_Chi_Minh`. Tổng doanh thu bao gồm cả đơn hoàn thành cũ thiếu ngày hoàn thành. Các đơn này được đếm riêng và chưa phân bổ vào biểu đồ tháng.
+
+## 6. Thanh toán và vận chuyển mô phỏng
+
+`GET /api/payments` và `GET /api/payments/:id` giữ quyền đọc theo chủ sở hữu hoặc Admin. `POST /api/payments/:id/refund` cho Admin đi qua bước hủy đơn của Order Service để giữ đồng bộ kho và thanh toán. Trạng thái `SUCCESS`, `FAILED`, `REFUNDED` mô tả kết quả demo.
+
+Các endpoint dưới đây được gọi giữa các service qua `X-Internal-Key`. Gateway không chuyển các route `/internal`.
+
+| Endpoint | Caller và dữ liệu |
 |---|---|
-| `shippingName` | 1–100 ký tự |
-| `shippingPhone` | 8–20 ký tự |
-| `shippingAddress` | 5–255 ký tự |
-
-Tiến trình xử lý (xem sơ đồ trong `architechture.md`): đọc giỏ hàng → kiểm tra từng sản phẩm (còn tồn tại, đủ tồn kho) và chụp lại giá → **trừ tồn kho** qua product-service (tất cả dòng hoặc không dòng nào) → tạo đơn `PENDING` → gọi payment-service → cập nhật `PAID` hoặc `PAYMENT_FAILED` (thất bại thì **trả lại tồn kho**) → nếu thanh toán thành công thì xóa giỏ hàng.
-
-`201` trả về đơn hàng đã cập nhật (kể cả khi thanh toán thất bại, lúc đó `status = "PAYMENT_FAILED"`):
-
-```json
-{
-  "id": "…", "userId": "…", "status": "PAID", "totalAmount": 398000,
-  "shippingName": "Nguyen Van A", "shippingPhone": "0901234567", "shippingAddress": "1 Dai Co Viet, Ha Noi",
-  "paymentId": "…",
-  "items": [ { "id": "…", "orderId": "…", "productId": "…", "productName": "ESP32 Development Board",
-               "imageUrl": "https://…", "unitPrice": 199000, "quantity": 2 } ],
-  "createdAt": "…", "updatedAt": "…"
-}
-```
-
-Lỗi: `400 Cart is empty`, `400 Product <id> no longer exists`, `409 Not enough stock for "<tên>"`, `401`, `502/503` khi cart hoặc product service không phản hồi.
-
-### GET `/api/orders`
-
-Query: `page` (1), `limit` (10, tối đa 50), `status` (một trong các trạng thái bên dưới). Response `{ "data": [<order>], "pagination": { … } }`, sắp xếp mới nhất trước.
-
-### PATCH `/api/orders/:id/cancel`
-
-Chỉ hủy được đơn ở trạng thái `PENDING`, `PAYMENT_FAILED`, `PAID`; trạng thái khác trả `409`.
-
-- Đơn `PAID`: order-service gọi hoàn tiền qua payment-service trước. Hoàn tiền thất bại thì đơn **giữ nguyên `PAID`** và trả `502`.
-- Đơn `PENDING` hoặc `PAID`: tồn kho được trả lại cho product-service.
-
-### GET `/api/orders/all` (Admin)
-
-Query giống `GET /api/orders`, thêm `userId` để lọc theo người dùng. User thường nhận `403`.
-
-### PATCH `/api/orders/:id/status` (Admin)
-
-Body: `{ "status": "SHIPPED" }` hoặc `{ "status": "DELIVERED" }`. Chỉ cho phép `PAID` → `SHIPPED` → `DELIVERED`; nhảy bước hoặc trạng thái khác trả `409`, giá trị khác trả `400`.
-
-### Trạng thái đơn hàng
-
-| Trạng thái | Ý nghĩa |
-|---|---|
-| `PENDING` | Vừa tạo, đang chờ kết quả thanh toán |
-| `PAID` | Thanh toán thành công |
-| `PAYMENT_FAILED` | Thanh toán thất bại hoặc payment-service không phản hồi |
-| `CANCELLED` | Đã hủy |
-| `SHIPPED` | Đã giao cho đơn vị vận chuyển (Admin chuyển từ `PAID`) |
-| `DELIVERED` | Đã giao tới khách (Admin chuyển từ `SHIPPED`) |
-
----
-
-## 6. Payment Service — `/api/payments`
-
-Thanh toán **mô phỏng**: không gọi ngân hàng hay cổng thanh toán nào, một "ngân hàng giả" quyết định thành công/thất bại. Mỗi lần thử được lưu trong DB riêng của service.
-
-| Method | Đường dẫn | Quyền | Mô tả |
-|---|---|---|---|
-| POST | `/api/payments` | Nội bộ (order-service) | Tạo một lần thanh toán. Gateway chặn từ bên ngoài (`403`) |
-| GET | `/api/payments` | User (của mình) / Admin (tất cả) | Danh sách, lọc theo `orderId`, `limit`, `offset` |
-| GET | `/api/payments/:id` | Chủ sở hữu / Admin | Chi tiết (người khác nhận 404) |
-| POST | `/api/payments/:id/refund` | Admin | Hoàn tiền (`SUCCESS` → `REFUNDED`) |
-| POST | `/internal/payments/:id/refund` | Nội bộ (`X-Internal-Key`) | Hoàn tiền khi order-service hủy đơn `PAID`. Gateway không định tuyến `/internal` |
-
-### POST `/api/payments`
-
-Body: `{ "orderId": "<id>", "amount": 398000 }`. Chỉ nhận hai trường này, trường lạ bị từ chối (`400`). `orderId` gồm chữ, số, `-`, `_` (1–64 ký tự); `amount` > 0, tối đa 2 chữ số thập phân.
-
-Header tùy chọn `Idempotency-Key` (8–100 ký tự): gửi lại cùng request với cùng khóa sẽ nhận đúng kết quả cũ, không tính tiền hai lần. Cùng khóa nhưng khác nội dung → `409 IDEMPOTENCY_KEY_REUSED`.
-
-Response là **chính đối tượng thanh toán** (không bọc `{ success, data }`):
-
-```json
-{ "id": "…", "orderId": "…", "userId": "…", "amount": 398000,
-  "status": "SUCCESS", "provider": "demo", "failureReason": null,
-  "refundedAt": null, "createdAt": "…" }
-```
-
-- `201` khi tạo bản ghi mới; `200` khi trả lại kết quả đã có (replay hoặc đơn đã thanh toán đúng số tiền).
-- `status` là `SUCCESS` hoặc `FAILED`. Thanh toán bị từ chối vẫn trả `201` kèm `status: "FAILED"` và `failureReason`.
-- Mỗi đơn chỉ thanh toán thành công một lần. Thử lại sau khi `FAILED` thì được. Đơn đã `SUCCESS` với số tiền khác hoặc của người khác → `409 ORDER_ALREADY_PAID`.
-
-### Chế độ demo (biến môi trường của payment-service)
-
-| Biến | Mặc định | Tác dụng |
-|---|---|---|
-| `PAYMENT_DEMO_DELAY_MS` | 300 | Độ trễ giả lập của ngân hàng |
-| `PAYMENT_DEMO_FAIL_RATE` | 0 | Xác suất từ chối ngẫu nhiên (0–1) |
-| `PAYMENT_DEMO_MAX_AMOUNT` | trống | Từ chối mọi khoản vượt mức này (`AMOUNT_LIMIT_EXCEEDED`) |
-
-### GET `/api/payments`
-
-Query: `orderId`, `limit` (20, tối đa 100), `offset` (0). Tham số trùng lặp (`?orderId=a&orderId=b`) bị từ chối. Response `{ "data": [<payment>], "pagination": { "total", "limit", "offset" } }`.
-
-### POST `/api/payments/:id/refund`
-
-Chỉ Admin. Hoàn tiền cho thanh toán `SUCCESS`, gọi lại là an toàn (đã `REFUNDED` thì trả lại như cũ). Thanh toán không ở trạng thái `SUCCESS` → `409 PAYMENT_NOT_REFUNDABLE`.
-
----
+| `POST /internal/payments` | Order → Payment. Body `{ orderId, userId, amount }` lấy từ đơn đã lưu. Trả giao dịch demo theo mã đơn. |
+| `POST /internal/payments/:id/refund` | Order → Payment. Hoàn tiền mô phỏng và trả lại kết quả đã ghi nếu yêu cầu được gửi lại. |
+| `POST /internal/products/stock/reserve` | Order → Product. Body `{ orderId, items }`. Giữ toàn bộ dòng hoặc rollback. |
+| `POST /internal/products/stock/confirm` | Order → Product. Body `{ orderId }`. Xác nhận đang giữ khi duyệt đơn. |
+| `POST /internal/products/stock/release` | Order → Product. Body `{ orderId, items, legacy? }`. Giải phóng một lần theo mã đơn. |
+| `POST /internal/cart/checkout` | Order → Cart. Body `{ userId, items }`, mỗi item gồm `id`, `quantity`, `updatedAt` để nhận diện dòng giỏ chưa bị thay đổi. |
+| `GET /internal/orders/purchase` | Product → Order. Query `userId`, `productId`. Trả `{ verified }` khi có đơn hoàn thành. |
 
 ## 7. Tutorial Service — `/api/tutorials`
 
@@ -379,6 +304,7 @@ Bài hướng dẫn kỹ thuật IoT, có thể gắn với một sản phẩm. 
   "id": "…", "title": "Đọc cảm biến DHT22 bằng ESP32", "slug": "doc-cam-bien-dht22-bang-esp32",
   "excerpt": "…", "content": "…nội dung đầy đủ…", "imageUrl": null, "videoUrl": null,
   "productId": "…", "category": "Sensors", "difficulty": "Beginner", "readTime": 8,
+  "materials": [{ "name": "ESP32 DevKit V1", "quantity": 1, "sku": "MQTT-ESP32-DEVKIT-V1", "productId": "…" }],
   "isPublished": true, "authorName": "mQTT Team", "createdAt": "…", "updatedAt": "…"
 }
 ```
@@ -410,21 +336,16 @@ Các endpoint này **không nằm dưới `/api`** nên nginx của frontend kh�
 | Tạo, sửa, xóa sản phẩm, danh mục, bài hướng dẫn | | | ✔ |
 | Giỏ hàng | | ✔ (của mình) | ✔ (của mình) |
 | Đặt hàng, xem, hủy đơn | | ✔ (của mình) | ✔ (tất cả)* |
-| Tạo thanh toán, xem thanh toán | | ✔ (của mình) | ✔ (tất cả) |
+| Xem thanh toán | | ✔ (của mình) | ✔ (tất cả) |
 | Hoàn tiền | | | ✔ |
 
 \* Admin xem mọi đơn qua `GET /api/orders/all` và `GET /api/orders/:id`, hủy được mọi đơn, và chuyển trạng thái `SHIPPED` / `DELIVERED`.
 
-## 10. Giới hạn đã biết và việc cần làm
+## 10. Triển khai bản cập nhật và kiểm thử
 
-Danh sách này phản ánh đúng code hiện tại, để báo cáo và các bước sau bám theo.
-
-1. **Định dạng lỗi chưa thống nhất** (mục 1.6). Nên chốt một chuẩn, ví dụ `{ success, message, error: { code, message, details } }` như payment-service.
-2. **Kiểu dữ liệu tiền chưa thống nhất:** `product.price` là chuỗi, nơi khác là số.
-3. ~~Admin chưa xem được đơn của người khác~~ — đã sửa: so sánh `role === 'ADMIN'`, thêm `GET /api/orders/all`.
-4. ~~Hủy đơn đã thanh toán chưa hoàn tiền~~ — đã sửa: order-service gọi `/internal/payments/:id/refund`.
-5. ~~Tồn kho không bị trừ khi đặt hàng~~ — đã sửa: product-service có `/internal/products/stock/reserve` và `/release`.
-6. ~~`POST /api/payments` mở công khai qua gateway~~ — gateway đã chặn (`403 PAYMENT_CREATION_FORBIDDEN`); lời gọi nội bộ khác dùng `INTERNAL_API_KEY`.
-7. **Chưa có API admin để xem bài hướng dẫn chưa xuất bản** (các GET chỉ trả bài đã xuất bản).
-8. ~~Trạng thái `SHIPPED` và `DELIVERED` chưa có API~~ — đã thêm `PATCH /api/orders/:id/status` (Admin).
-9. **Chưa có `/api/v1`:** API chưa đánh phiên bản. Chưa có tài liệu OpenAPI, nên bổ sung để dùng với Swagger UI và Postman.
+1. Sao lưu dữ liệu theo từng database. Triển khai đồng bộ Product, Cart, Order, Payment và Tutorial vì hợp đồng nội bộ thay đổi. `docker compose up -d --build` chạy migration qua entrypoint từng service. Với môi trường local không dùng Docker, chạy `prisma migrate deploy` và `prisma generate` tại Product, Order, Tutorial theo biến môi trường của từng service trước khi khởi động.
+2. Dùng tài khoản quản trị đã có quyền truy cập. Chạy `node tools/import-catalog.mjs --api http://localhost:8081/api --email <admin-email>` để đồng bộ catalog. Script giữ tồn kho hiện hữu của SKU đã có và gắn ID sản phẩm vào từng dòng linh kiện hướng dẫn. Dùng `--only products --skus <sku1,sku2>` để giới hạn lần nhập theo SKU, hoặc thêm `--dry-run` để xem thao tác dự kiến.
+3. Catalog gồm video đã đối chiếu qua YouTube oEmbed. Để lấy lựa chọn mới qua YouTube Data API v3, đặt biến `YOUTUBE_API_KEY` trong shell rồi chạy `node tools/youtube-fetch.mjs`. Sau khi chọn chỉ mục `chosen`, chạy lại importer với `--only tutorials`. API key ở công cụ CLI, còn trình duyệt phát video qua iframe YouTube. Nếu thiếu kết quả mới, importer giữ video hiện hữu hoặc dùng video chuẩn bị sẵn cho bài mới.
+4. Kiểm thử tích hợp trên database local biệt lập, với demo payment luôn thành công. Đặt `TEST_API_URL`, `TEST_ADMIN_EMAIL` và `TEST_ADMIN_PASSWORD` rồi chạy `node tools/test-store.mjs`. Script tạo dữ liệu kiểm thử và giữ chúng trong database test.
+5. Quét văn bản bằng `node tools/audit-stored-content.mjs` sau khi đặt một hoặc nhiều biến `AUDIT_PRODUCT_DB_URL`, `AUDIT_TUTORIAL_DB_URL` và `AUDIT_USER_DB_URL`. Ưu tiên quyền DB chỉ đọc. Báo cáo gồm ID, tên trường và dấu hiệu nghi ngờ. Kết quả có thể chứa văn bản hợp lệ cần xem xét. Khi cần ẩn review, dùng màn kiểm duyệt có lý do và lịch sử.
+6. Đơn lịch sử chỉ có `updatedAt` cần đối soát trước khi gán ngày hoàn thành. Migration đặt dấu `legacyStock` để giữ cách hoàn kho một lần cho các đơn cũ. Trường hợp lượng giữ hàng cũ chưa từng được ghi theo mã đơn cần đối soát riêng trước khi điều chỉnh.

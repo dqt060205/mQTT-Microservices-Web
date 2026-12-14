@@ -7,18 +7,25 @@ const getProduct = (id, token) =>
 
 // Internal (X-Internal-Key): POST /internal/products/stock/reserve|release { items: [{ productId, quantity }] }
 // reserve is all-or-nothing and answers 409 when any line is short.
-const reserveStock = (items) =>
+const reserveStock = (items, orderId) =>
   request(env.productServiceUrl, '/internal/products/stock/reserve', {
     method: 'POST',
     internal: true,
-    body: { items },
+    body: { items, orderId },
   });
 
-const releaseStock = (items) =>
+const releaseStock = (items, orderId, legacy = false) =>
   request(env.productServiceUrl, '/internal/products/stock/release', {
     method: 'POST',
     internal: true,
-    body: { items },
+    body: { items, orderId, legacy },
   });
 
-module.exports = { getProduct, reserveStock, releaseStock };
+const confirmStock = (orderId) =>
+  request(env.productServiceUrl, '/internal/products/stock/confirm', {
+    method: 'POST',
+    internal: true,
+    body: { orderId },
+  });
+
+module.exports = { getProduct, reserveStock, releaseStock, confirmStock };

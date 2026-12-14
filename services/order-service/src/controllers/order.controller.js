@@ -3,19 +3,26 @@ const {
   listOrdersQuerySchema,
   adminListOrdersQuerySchema,
   updateStatusSchema,
+  reportSchema,
+  rejectSchema,
+  checkoutKeySchema,
 } = require('../validators/order.schema');
 const { toOrderDTO } = require('../utils/serialize');
+const { z } = require('zod');
+
+const idSchema = z.string().uuid();
 
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 function createOrderController(orderService) {
   return {
     create: asyncHandler(async (req, res) => {
-      const shipping = createOrderSchema.parse(req.body);
+      const shipping = createOrderSchema.parse(req.body ?? {});
       const order = await orderService.createOrder({
         userId: req.user.id,
         token: req.token,
         shipping,
+        checkoutKey: checkoutKeySchema.parse(req.get('idempotency-key')),
       });
       res.status(201).json(toOrderDTO(order));
     }),
@@ -35,13 +42,13 @@ function createOrderController(orderService) {
 
     updateStatus: asyncHandler(async (req, res) => {
       const { status } = updateStatusSchema.parse(req.body);
-      const order = await orderService.updateStatus({ id: req.params.id, status });
+      const order = await orderService.updateStatus({ id: idSchema.parse(req.params.id), status, userId: req.user.id });
       res.json(toOrderDTO(order));
     }),
 
     getOne: asyncHandler(async (req, res) => {
       const order = await orderService.getOrder({
-        id: req.params.id,
+        id: idSchema.parse(req.params.id),
         userId: req.user.id,
         role: req.user.role,
       });
@@ -50,11 +57,26 @@ function createOrderController(orderService) {
 
     cancel: asyncHandler(async (req, res) => {
       const order = await orderService.cancelOrder({
-        id: req.params.id,
+        id: idSchema.parse(req.params.id),
         userId: req.user.id,
         role: req.user.role,
       });
       res.json(toOrderDTO(order));
+    }),
+
+    reject: asyncHandler(async (req, res) => {
+      const order = await orderService.cancelOrder({
+        id: idSchema.parse(req.params.id),
+        userId: req.user.id,
+        role: req.user.role,
+        reason: rejectSchema.parse(req.body).reason,
+        reject: true,
+      });
+      res.json(toOrderDTO(order));
+    }),
+
+    report: asyncHandler(async (req, res) => {
+      res.json(await orderService.revenueReport(reportSchema.parse(req.query)));
     }),
   };
 }

@@ -1,0 +1,24 @@
+.admin-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: start; }
+.admin-sidebar { background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 14px; }
+.admin-sidebar h2 { font-size: 15px; margin: 0 0 12px; }
+.admin-sidebar nav { display: grid; gap: 4px; }
+.admin-sidebar a { color: var(--text); display: block; padding: 8px; border-radius: 6px; }
+.admin-sidebar a.active { background: #fff1be; font-weight: 700; }
+.admin-main { min-width: 0; }
+.admin-filters { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 12px; }
+.admin-filters .field { margin-bottom: 0; }
+.admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
+.admin-metrics .panel { margin: 0; }
+.admin-metrics strong { display: block; font-size: 1.2rem; margin-top: 4px; }
+.admin-report { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 14px; }
+.admin-chart { display: grid; gap: 6px; }
+.admin-chart-row { display: grid; grid-template-columns: minmax(36px, auto) minmax(52px, 1fr) auto; align-items: center; gap: 8px; }
+.admin-chart-row meter, .review-distribution meter { width: 100%; accent-color: #a96b00; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-item { padding: 12px 0 0; border-top: 1px solid var(--border); }
+.review-item p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-detail { margin-top: 16px; }
+@media (max-width: 720px) {
+  .admin-layout { grid-template-columns: minmax(0, 1fr); }
+  .admin-sidebar nav { display: flex; flex-wrap: wrap; }
+}

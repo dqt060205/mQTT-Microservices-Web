@@ -42,6 +42,21 @@ function buildCorsOptions(configuredOrigins) {
 /**
  * Everything is injected, so tests can run the real HTTP layer with a fake database.
  */
+async function cancelThroughOrder(orderId, authorization) {
+  const base = process.env.ORDER_SERVICE_URL || 'http://localhost:3004';
+  let result;
+  try {
+    result = await fetch(`${base}/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+      method: 'PATCH', headers: { authorization }, signal: AbortSignal.timeout(5000)
+    });
+  } catch {
+    throw new ApiError(503, 'ORDER_UNAVAILABLE', 'Order Service is temporarily unavailable.');
+  }
+  if (!result.ok) {
+    throw new ApiError(result.status < 500 ? result.status : 503, 'ORDER_REFUND_PENDING', 'The order could not be cancelled yet.');
+  }
+}
+
 export function buildApp({
   prisma,
   jwtSecret,
@@ -49,7 +64,8 @@ export function buildApp({
   provider,
   logger = console,
   corsOrigin = process.env.CORS_ORIGIN,
-  internalApiKey = process.env.INTERNAL_API_KEY
+  internalApiKey = process.env.INTERNAL_API_KEY,
+  cancelOrder = cancelThroughOrder
 }) {
   const paymentProvider =
     provider ??
@@ -60,8 +76,9 @@ export function buildApp({
     });
 
   const paymentService = createPaymentService({ prisma, provider: paymentProvider, logger });
-  const controller = createPaymentController({ paymentService });
+  const controller = createPaymentController({ paymentService, cancelOrder });
   const auth = createAuth({ jwtSecret });
+  const requireInternalKey = createInternalAuth({ internalApiKey });
 
   const app = express();
 
@@ -93,13 +110,8 @@ export function buildApp({
 
   app.use('/api/payments', createPaymentRouter({ controller, auth }));
 
-  // Service-to-service: order-service refunds the payment of a cancelled PAID order.
-  // Not routed by the gateway, and protected by the shared internal key.
-  app.post(
-    '/internal/payments/:id/refund',
-    createInternalAuth({ internalApiKey }),
-    controller.refund
-  );
+  app.post('/internal/payments', requireInternalKey, controller.create);
+  app.post('/internal/payments/:id/refund', requireInternalKey, controller.refund);
 
   app.use(notFound);
   app.use(errorHandler);

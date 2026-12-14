@@ -10,19 +10,25 @@ function createCartService({ prisma, productClient }) {
 
   async function getCart(userId, token) {
     const cart = await getCartRecord(userId);
-    const items = (await Promise.all((cart?.items || []).map(async (item) => {
+    const items = await Promise.all((cart?.items || []).map(async (item) => {
       let product;
       try {
         product = await productClient.getProduct(item.productId, token);
       } catch (err) {
         // A product deleted after it was added must not make the whole cart unreadable.
-        if (err.status === 404) return null;
+        if (err.status === 404) {
+          return {
+            id: item.id, productId: item.productId, quantity: item.quantity, updatedAt: item.updatedAt,
+            product: { id: item.productId, available: false, stock: 0, price: null }, subtotal: 0,
+          };
+        }
         throw err;
       }
       return {
         id: item.id,
         productId: item.productId,
         quantity: item.quantity,
+        updatedAt: item.updatedAt,
         product: {
           id: item.productId,
           name: product.name,
@@ -33,7 +39,7 @@ function createCartService({ prisma, productClient }) {
         },
         subtotal: Number(product.price) * item.quantity,
       };
-    }))).filter(Boolean);
+    }));
 
     return {
       id: cart?.id ?? null,
@@ -53,10 +59,15 @@ function createCartService({ prisma, productClient }) {
       create: { userId },
       update: {},
     });
-    await prisma.cartItem.upsert({
-      where: { cartId_productId: { cartId: cart.id, productId } },
-      create: { cartId: cart.id, productId, quantity },
-      update: { quantity: { increment: quantity } },
+    await prisma.$transaction(async (tx) => {
+      const item = await tx.cartItem.upsert({
+        where: { cartId_productId: { cartId: cart.id, productId } },
+        create: { cartId: cart.id, productId, quantity },
+        update: { quantity: { increment: quantity } },
+      });
+      if (item.quantity > Math.min(999, Number(product.stock))) {
+        throw new AppError(409, 'Cart quantity exceeds available stock or the per-item limit');
+      }
     });
     return getCart(userId, token);
   }
@@ -89,7 +100,17 @@ function createCartService({ prisma, productClient }) {
     if (cart) await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
   }
 
-  return { getCart, addItem, updateItem, removeItem, clearCart };
+  async function clearPurchasedItems(userId, items) {
+    if (!items.length) return;
+    await prisma.cartItem.deleteMany({
+      where: {
+        cart: { userId },
+        OR: items.map(({ id, quantity, updatedAt }) => ({ id, quantity, updatedAt: new Date(updatedAt) })),
+      },
+    });
+  }
+
+  return { getCart, addItem, updateItem, removeItem, clearCart, clearPurchasedItems };
 }
 
 module.exports = { createCartService };

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from './AuthContext';
@@ -9,10 +9,24 @@ export const useCart = () => useContext(CartContext);
 export function CartProvider({ children }) {
   const { user } = useAuth();
   const [items, setItems] = useState([]);
+  const [cartError, setCartError] = useState('');
+  const requestVersion = useRef(0);
 
   const refresh = useCallback(async () => {
-    if (!user) return setItems([]);
-    try { setItems(await api.getCart()); } catch { setItems([]); }
+    const version = ++requestVersion.current;
+    if (!user) {
+      setItems([]);
+      setCartError('');
+      return;
+    }
+    try {
+      const next = await api.getCart();
+      if (version !== requestVersion.current) return;
+      setItems(next);
+      setCartError('');
+    } catch (error) {
+      if (version === requestVersion.current) setCartError(error.message);
+    }
   }, [user]);
 
   useEffect(() => { refresh(); }, [refresh]);
@@ -20,6 +34,7 @@ export function CartProvider({ children }) {
   const value = useMemo(
     () => ({
       items,
+      cartError,
       refresh,
       count: items.reduce((s, i) => s + i.quantity, 0),
       subtotal: items.reduce((s, i) => s + i.quantity * Number(i.product.price), 0),
@@ -27,7 +42,7 @@ export function CartProvider({ children }) {
       update: async (itemId, qty) => { await api.updateCartItem(itemId, qty); await refresh(); },
       remove: async (itemId) => { await api.removeCartItem(itemId); await refresh(); },
     }),
-    [items, refresh],
+    [items, refresh, cartError],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

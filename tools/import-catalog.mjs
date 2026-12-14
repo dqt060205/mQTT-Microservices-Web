@@ -23,6 +23,7 @@ const API = opt('api', 'http://localhost:8081/api').replace(/\/+$/, '');
 const EMAIL = opt('email', process.env.IMPORT_ADMIN_EMAIL || '');
 const ONLY = opt('only', 'all'); // all | products | tutorials
 const DRY = flag('dry-run');
+const SKU_FILTER = new Set(opt('skus', '').split(',').map((value) => value.trim().toUpperCase()).filter(Boolean));
 
 const CATEGORY_INFO = {
   Boards: 'Bo mạch phát triển: ESP32, Arduino, STM32, Raspberry Pi Pico.',
@@ -31,6 +32,9 @@ const CATEGORY_INFO = {
   Actuators: 'Relay, servo, động cơ, bơm và các cơ cấu chấp hành.',
   Displays: 'Màn hình OLED, LCD, LED 7 đoạn, TFT.',
   Accessories: 'Breadboard, dây nối, LED, điện trở và phụ kiện.',
+  'Điện trở': 'Điện trở xuyên lỗ dùng để hạn dòng, phân áp và kéo mức tín hiệu.',
+  'Cuộn cảm': 'Cuộn cảm cho các mạch lọc và thí nghiệm điện tử.',
+  'Tụ điện': 'Tụ gốm và tụ hóa dùng để lọc nguồn và tín hiệu.',
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -96,7 +100,9 @@ async function login() {
 }
 
 async function importProducts() {
-  const rows = parseCsv(await fs.readFile(path.join(ROOT, 'catalog', 'products.csv'), 'utf8'));
+  const catalog = parseCsv(await fs.readFile(path.join(ROOT, 'catalog', 'products.csv'), 'utf8'));
+  const rows = SKU_FILTER.size ? catalog.filter((row) => SKU_FILTER.has(row.sku.toUpperCase())) : catalog;
+  if (SKU_FILTER.size && rows.length !== SKU_FILTER.size) throw new Error('Danh sách SKU có mã không tồn tại trong catalog.');
   console.log(`\nProducts: ${rows.length} rows`);
 
   // categories
@@ -130,7 +136,8 @@ async function importProducts() {
     const existing = bySku.get(r.sku.toUpperCase());
     if (DRY) { console.log(`  ${existing ? '~' : '+'} ${r.sku}`); ids.set(r.sku, existing?.id || `dry-${r.sku}`); continue; }
     if (existing) {
-      const p = await request('PATCH', `/products/${existing.id}`, payload);
+      const { stock: _initialStock, ...details } = payload;
+      const p = await request('PATCH', `/products/${existing.id}`, details);
       ids.set(r.sku, p.id || existing.id); updated++;
     } else {
       const p = await request('POST', '/products', payload);
@@ -146,7 +153,10 @@ async function importTutorials(skuToId) {
   const topics = JSON.parse(await fs.readFile(path.join(ROOT, 'catalog', 'tutorial-topics.json'), 'utf8'));
   let generated = [];
   try { generated = JSON.parse(await fs.readFile(path.join(ROOT, 'catalog', 'tutorials.generated.json'), 'utf8')); }
-  catch { console.log('\n(no catalog/tutorials.generated.json yet - tutorials will be imported WITHOUT video. Run tools/youtube-fetch.mjs first.)'); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.log('\nNo YouTube API results yet. Existing video and thumbnail fields will be kept.');
+  }
   const videos = new Map(generated.map((g) => [g.slug, g]));
 
   if (!skuToId) {
@@ -163,29 +173,36 @@ async function importTutorials(skuToId) {
   let created = 0; let updated = 0;
   for (const t of topics) {
     const g = videos.get(t.slug);
-    const v = g && g.chosen != null ? g.candidates[g.chosen] : null;
+    const selectedVideo = g && g.chosen != null ? g.candidates[g.chosen] : null;
+    let existing = null;
+    try { existing = await request('GET', `/tutorials/slug/${encodeURIComponent(t.slug)}`, null, { auth: false }); }
+    catch (e) { if (e.status !== 404) throw e; }
+    const v = selectedVideo || (!existing?.videoUrl ? t.video : null);
     const payload = {
       title: t.title, slug: t.slug, excerpt: t.excerpt, content: t.content,
       category: t.category, difficulty: t.difficulty, readTime: t.readTime,
       productId: skuToId.get(t.productSku) && !String(skuToId.get(t.productSku)).startsWith('dry-') ? skuToId.get(t.productSku) : null,
-      videoUrl: v?.url || null, imageUrl: v?.thumbnail || null,
-      authorName: v?.channel ? v.channel.slice(0, 120) : 'mQTT',
+      materials: t.materials.map((material) => {
+        const productId = skuToId.get(material.sku);
+        return { ...material, ...(productId && !productId.startsWith('dry-') ? { productId } : {}) };
+      }),
+      ...(v && { videoUrl: v.url, imageUrl: v.thumbnail, authorName: v.channel?.slice(0, 120) || 'mQTT' }),
       isPublished: true,
     };
-    let existing = null;
-    try { existing = await request('GET', `/tutorials/slug/${encodeURIComponent(t.slug)}`, null, { auth: false }); }
-    catch (e) { if (e.status !== 404) throw e; }
-    const tag = `${t.slug}${v ? '' : '  (no video)'}`;
+    const tag = `${t.slug}${v || existing?.videoUrl ? '' : '  (no video)'}`;
     if (DRY) { console.log(`  ${existing ? '~' : '+'} ${tag}`); continue; }
     if (existing) { await request('PATCH', `/tutorials/${existing.id}`, payload); updated++; }
-    else { await request('POST', '/tutorials', payload); created++; }
+    else { await request('POST', '/tutorials', { authorName: 'mQTT', ...payload }); created++; }
     console.log(`  ${existing ? '~' : '+'} ${tag}`);
     await sleep(120);
   }
   console.log(`  tutorials created: ${created}, updated: ${updated}${DRY ? ' (dry run)' : ''}`);
 }
 
-if (!EMAIL) { console.error('Usage: node tools/import-catalog.mjs --api <url>/api --email <admin email> [--only products|tutorials] [--dry-run]'); process.exit(1); }
+if (!EMAIL || (SKU_FILTER.size && ONLY !== 'products')) {
+  console.error('Cách dùng: node tools/import-catalog.mjs --api <url>/api --email <email quản trị> [--only products|tutorials] [--dry-run]. Dùng --skus <sku1,sku2> cùng --only products.');
+  process.exit(1);
+}
 try {
   console.log(`Importing into ${API} as ${EMAIL}${DRY ? ' (DRY RUN - nothing is written)' : ''}`);
   await login();

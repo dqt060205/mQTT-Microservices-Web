@@ -40,8 +40,8 @@ export function errorHandler(error, req, res, _next) {
     console.error({
       requestId: req.id,
       method: req.method,
-      path: req.originalUrl,
-      error: handledError
+      path: req.path,
+      code
     });
   }
 
@@ -59,10 +59,6 @@ export function errorHandler(error, req, res, _next) {
 
   if (isOperational && handledError.details !== undefined) {
     response.error.details = handledError.details;
-  }
-
-  if (process.env.NODE_ENV === 'development' && !isOperational) {
-    response.error.stack = handledError.stack;
   }
 
   res.status(statusCode).json(response);

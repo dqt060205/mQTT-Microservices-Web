@@ -15,7 +15,7 @@ function errorHandler(err, req, res, next) {
   }
 
   const status = err.status || err.statusCode || 500;
-  if (status >= 500 && !(err instanceof AppError)) console.error(err);
+  if (status >= 500 && !(err instanceof AppError)) console.error('Order request failed:', err.code ?? err.name);
 
   const expose = status < 500 || err instanceof AppError;
   res.status(status).json({ message: expose ? err.message : 'Internal server error' });

@@ -3,6 +3,10 @@ const {
   createTutorialSchema,
   updateTutorialSchema,
 } = require('../validators/tutorial.schema');
+const { z } = require('zod');
+
+const id = z.string().uuid();
+const slug = z.string().min(1).max(220);
 
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -14,14 +18,14 @@ function createTutorialController(tutorialService) {
       res.json({ data: result.items, items: result.items, pagination: result.pagination });
     }),
     getOne: asyncHandler(async (req, res) => {
-      res.json(await tutorialService.getTutorialById(req.params.id));
+      res.json(await tutorialService.getTutorialById(id.parse(req.params.id)));
     }),
     getBySlug: asyncHandler(async (req, res) => {
-      res.json(await tutorialService.getTutorialBySlug(req.params.slug));
+      res.json(await tutorialService.getTutorialBySlug(slug.parse(req.params.slug)));
     }),
     listByProduct: asyncHandler(async (req, res) => {
       const filters = listTutorialsQuerySchema.parse(req.query);
-      const result = await tutorialService.listTutorialsByProduct(req.params.productId, filters);
+      const result = await tutorialService.listTutorialsByProduct(id.parse(req.params.productId), filters);
       res.json({ data: result.items, items: result.items, pagination: result.pagination });
     }),
     create: asyncHandler(async (req, res) => {
@@ -30,10 +34,10 @@ function createTutorialController(tutorialService) {
     }),
     update: asyncHandler(async (req, res) => {
       const input = updateTutorialSchema.parse(req.body);
-      res.json(await tutorialService.updateTutorial(req.params.id, input));
+      res.json(await tutorialService.updateTutorial(id.parse(req.params.id), input));
     }),
     delete: asyncHandler(async (req, res) => {
-      await tutorialService.deleteTutorial(req.params.id);
+      await tutorialService.deleteTutorial(id.parse(req.params.id));
       res.status(204).end();
     }),
   };

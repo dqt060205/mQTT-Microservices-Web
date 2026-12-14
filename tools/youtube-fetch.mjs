@@ -44,12 +44,12 @@ class QuotaError extends Error {}
 async function call(endpoint, params, cost) {
   const url = new URL(`${API}/${endpoint}`);
   for (const [k, v] of Object.entries({ ...params, key })) url.searchParams.set(k, v);
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
     const reason = body?.error?.errors?.[0]?.reason || '';
     if (res.status === 403 && /quota/i.test(reason)) throw new QuotaError('YouTube daily quota used up');
-    throw new Error(`${endpoint} failed (${res.status}): ${body?.error?.message || res.statusText}`);
+    throw new Error(`YouTube ${endpoint} failed (HTTP ${res.status})`);
   }
   units += cost;
   return body;
@@ -85,7 +85,7 @@ async function findCandidates(query) {
         publishedAt: v.snippet?.publishedAt || '',
         durationSec: sec,
         views,
-        thumbnail: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+        thumbnail: v.snippet?.thumbnails?.high?.url || v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || null,
         // simple ranking: popular, liked, and not too short / too long
         score: Math.log10(views + 1) + (views ? (likes / views) * 20 : 0) + (sec >= minSec && sec <= maxSec ? 2 : -3),
       };
