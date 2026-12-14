@@ -1,3 +1,6 @@
+process.env.JWT_SECRET = 'tutorial-test-secret';
+process.env.NODE_ENV = 'test';
+
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');

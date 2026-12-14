@@ -61,7 +61,12 @@ function createCategoryService({ prisma }) {
       throw new AppError(409, 'Move or delete the products in this category before deleting it');
     }
 
-    await prisma.category.delete({ where: { id } });
+    try {
+      await prisma.category.delete({ where: { id } });
+    } catch (error) {
+      if (error.code === 'P2003') throw new AppError(409, 'Move the products before deleting this category');
+      throw error;
+    }
   }
 
   return {

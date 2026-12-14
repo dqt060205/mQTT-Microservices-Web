@@ -11,13 +11,14 @@ function authenticate(req, res, next) {
   try {
     const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     const userId = payload.sub ?? payload.id;
+    if (typeof userId !== 'string' || !userId || userId.length > 64) throw new Error('Missing token subject');
     const role = String(payload.role || '').toLowerCase();
     const roles = Array.isArray(payload.roles)
       ? payload.roles.map((r) => String(r).toLowerCase())
       : [];
 
     req.user = {
-      id: userId ? String(userId) : null,
+      id: userId,
       role: role || 'user',
       roles,
       isAdmin: role === 'admin' || roles.includes('admin'),

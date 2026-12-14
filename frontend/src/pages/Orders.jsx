@@ -1,48 +1,41 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import api from '../api';
 import ProductImage from '../components/ProductImage.jsx';
+import OrderSummary from '../components/OrderSummary.jsx';
+import ListContinuation, { useInfiniteList } from '../components/ListContinuation.jsx';
 import { formatDate, formatPrice } from '../utils/format.js';
+import { ORDER_LABELS as LABEL } from '../utils/orders.js';
 
-const CANCELLABLE = ['PENDING', 'PAYMENT_FAILED', 'PAID'];
-const LABEL = {
-  PENDING: 'Chờ xử lý',
-  PAID: 'Đã thanh toán',
-  PAYMENT_FAILED: 'Thanh toán lỗi',
-  CANCELLED: 'Đã hủy',
-  SHIPPED: 'Đang giao',
-  DELIVERED: 'Đã giao',
-};
+const CANCELLABLE = ['PENDING', 'PAYMENT_FAILED', 'PAID', 'APPROVED', 'PROCESSING'];
 
 const TABS = [
   ['ALL', 'Tất cả'],
-  ['PAID', 'Đã thanh toán'],
-  ['PENDING', 'Chờ xử lý'],
-  ['SHIPPED', 'Đang giao'],
-  ['CANCELLED', 'Đã hủy'],
+  ...Object.entries(LABEL),
 ];
 
-export default function Orders() {
+function OrderList() {
   const { state } = useLocation();
   const placed = state?.placed;
-  const [orders, setOrders] = useState(null);
   const [filter, setFilter] = useState('ALL');
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    api.listOrders().then(setOrders).catch((e) => setError(e.message));
-  }, []);
+  const loadPage = useCallback(async (page) => {
+    if (api.listOrderPage) return api.listOrderPage({ page, status: filter === 'ALL' ? undefined : filter });
+    const rows = await api.listOrders();
+    const items = filter === 'ALL' ? rows : rows.filter((row) => row.status === filter);
+    return { items, pagination: { page: 1, totalPages: 1 } };
+  }, [filter]);
+  const list = useInfiniteList(loadPage);
+  const orders = list.result?.items;
 
   const cancel = async (id) => {
     if (!window.confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) return;
     setError('');
     try {
-      const updated = await api.cancelOrder(id);
-      setOrders((list) => list.map((o) => (o.id === id ? { ...o, ...updated } : o)));
+      await api.cancelOrder(id);
+      list.reload();
     } catch (e) { setError(e.message); }
   };
-
-  const visibleOrders = orders?.filter((o) => (filter === 'ALL' ? true : o.status === filter));
 
   return (
     <div className="orders">
@@ -50,33 +43,29 @@ export default function Orders() {
 
       {placed?.status === 'PAID' && (
         <p className="state success">
-          🎉 Đặt hàng thành công! Đơn hàng #{placed.id.slice(0, 8)} đã được thanh toán.
+          Đơn mô phỏng #{placed.id.slice(0, 8)} đã thanh toán mô phỏng và đang chờ duyệt.
         </p>
       )}
       {placed && placed.status !== 'PAID' && (
-        <p className="state error">
-          Đơn hàng đã được ghi nhận nhưng giao dịch thanh toán không thành công. Bạn có thể hủy đơn bên dưới và thử lại.
-        </p>
+        <p className="state">Đơn mô phỏng #{placed.id.slice(0, 8)} · {LABEL[placed.status]}</p>
       )}
       {error && <p className="state error">{error}</p>}
-      {!orders && !error && <p className="state">Đang tải danh sách đơn hàng…</p>}
 
-      {orders && orders.length > 0 && (
-        <div className="order-tabs" role="tablist" aria-label="Lọc theo trạng thái">
-          {TABS.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`chip${filter === key ? ' on' : ''}`}
-              onClick={() => setFilter(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="order-tabs" role="group" aria-label="Lọc theo trạng thái">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={`chip${filter === key ? ' on' : ''}`}
+            aria-pressed={filter === key}
+            onClick={() => { setError(''); setFilter(key); }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      {orders?.length === 0 && (
+      {orders?.length === 0 && filter === 'ALL' && (
         <div className="panel center">
           <div className="empty-icon">📋</div>
           <h2>Bạn chưa có đơn hàng nào</h2>
@@ -85,18 +74,14 @@ export default function Orders() {
         </div>
       )}
 
-      {orders && orders.length > 0 && visibleOrders.length === 0 && (
-        <p className="state">Không có đơn hàng nào ở trạng thái này.</p>
-      )}
-
-      {visibleOrders?.map((o) => (
+      {orders?.map((o) => (
         <section key={o.id} className="order">
           <div className="order-head">
             <div><small>Ngày đặt</small><b>{formatDate(o.createdAt)}</b></div>
             <div><small>Tổng tiền</small><b className="price" style={{ fontSize: 15 }}>{formatPrice(o.totalAmount)}</b></div>
             <div><small>Người nhận</small><b>{o.shippingName}</b></div>
             <div className="order-id">
-              <small>Mã đơn #{o.id.slice(0, 8)}</small>
+              <small>{api.getOrder ? <Link to={`/orders/${o.id}`}>Mã đơn #{o.id.slice(0, 8)}</Link> : `Mã đơn #${o.id.slice(0, 8)}`}</small>
               <span className={`badge badge-${o.status}`}>{LABEL[o.status] || o.status}</span>
             </div>
           </div>
@@ -116,13 +101,56 @@ export default function Orders() {
                 {o.shippingAddress ? `📍 Giao tới: ${o.shippingAddress}` : ''}
                 {o.shippingPhone ? ` (${o.shippingPhone})` : ''}
               </small>
-              {CANCELLABLE.includes(o.status) && (
+              {o.rejectionReason && <small>Lý do từ chối · {o.rejectionReason}</small>}
+              {!o.processing && CANCELLABLE.includes(o.status) && (
                 <button className="btn btn-light" onClick={() => cancel(o.id)}>Hủy đơn hàng</button>
               )}
             </div>
           </div>
         </section>
       ))}
+      <ListContinuation {...list} endMessage="Đã xem hết đơn hàng."
+        emptyMessage={filter !== 'ALL' ? 'Không có đơn hàng ở trạng thái này.' : undefined} />
     </div>
   );
+}
+
+function OrderDetail({ id }) {
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.getOrder(id).then((value) => active && setOrder(value)).catch((err) => active && setError(err.message));
+    return () => { active = false; };
+  }, [id]);
+
+  async function act(action) {
+    setBusy(true);
+    setError('');
+    try { setOrder(await action(id)); }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <Link to="/orders">Về đơn hàng của tôi</Link>
+      <h1>Đơn hàng mô phỏng #{id.slice(0, 8)}</h1>
+      {error && <p className="state error" role="alert">{error}</p>}
+      {order && <section className="panel">
+        <OrderSummary order={order} />
+        {order.processing && <button type="button" disabled={busy} className="btn btn-light" onClick={() => act(api.getOrder)}>Tải lại</button>}
+        {!order.processing && CANCELLABLE.includes(order.status) && (
+          <button type="button" disabled={busy} className="btn btn-light"
+            onClick={() => window.confirm('Hủy đơn hàng này?') && act(api.cancelOrder)}>Hủy đơn</button>
+        )}
+      </section>}
+    </>
+  );
+}
+
+export default function Orders() {
+  const { id } = useParams();
+  return id && api.getOrder ? <OrderDetail id={id} key={id} /> : <OrderList />;
 }

@@ -29,6 +29,7 @@ function setup({ cartItems, pay, refund, reserveStock } = {}) {
         return PRODUCTS[id];
       },
       reserveStock: reserveStock ?? (async (items) => { state.reserved.push(items); }),
+      confirmStock: async () => {},
       releaseStock: async (items) => { state.released.push(items); },
     },
     paymentClient: {
@@ -81,12 +82,14 @@ test('keeps the order as PAYMENT_FAILED when payment is declined', async () => {
   assert.equal(state.cartCleared, 0);
 });
 
-test('keeps the order as PAYMENT_FAILED when payment-service is down', async () => {
+test('keeps a durable pending payment when Payment Service is down', async () => {
   const { service } = setup({
     cartItems: [{ productId: 'p1', quantity: 1 }],
     pay: async () => { throw new Error('ECONNREFUSED'); },
   });
-  assert.equal((await create(service)).status, 'PAYMENT_FAILED');
+  const order = await create(service);
+  assert.equal(order.status, 'PENDING');
+  assert.equal(order.operation, 'PAY');
 });
 
 test('cancels an eligible order', async () => {
@@ -121,13 +124,13 @@ test('reserves stock for every line when the order is placed', async () => {
   assert.deepEqual(state.released, []);
 });
 
-test('creates no order when product-service refuses the reservation', async () => {
+test('records an idempotent rejection when Product Service refuses to reserve', async () => {
   const { service, prisma } = setup({
     cartItems: [{ productId: 'p1', quantity: 1 }],
     reserveStock: async () => { throw Object.assign(new Error('Not enough stock for "ESP32 DevKit"'), { status: 409 }); },
   });
   await assert.rejects(create(service), { status: 409 });
-  assert.equal(prisma.orders.length, 0);
+  assert.equal(prisma.orders[0].status, 'REJECTED');
 });
 
 test('gives stock back when the payment fails', async () => {
@@ -173,21 +176,24 @@ test('cancelling a PAYMENT_FAILED order neither refunds nor releases stock twice
   assert.equal(state.released.length, 1); // only the release from the failed payment
 });
 
-test('refunds the charge when the order was cancelled while paying', async () => {
-  let service;
-  const ctx = setup({
+test('retries an uncertain payment with the same order id', async () => {
+  const keys = [];
+  const { service, state } = setup({
     cartItems: [{ productId: 'p1', quantity: 1 }],
     pay: async ({ orderId }) => {
-      await service.cancelOrder({ id: orderId, userId: 'u1', role: 'USER' });
+      keys.push(orderId);
+      if (keys.length === 1) throw new Error('temporary failure');
       return { id: 'pay-9', status: 'SUCCESS' };
     },
   });
-  service = ctx.service;
-  const order = await create(service);
-  assert.equal(order.status, 'CANCELLED');
-  assert.deepEqual(ctx.state.refunded, ['pay-9']);
-  assert.equal(ctx.state.released.length, 1);
-  assert.equal(ctx.state.cartCleared, 0);
+  const args = { userId: 'u1', shipping, checkoutKey: 'test-checkout' };
+  const pending = await service.createOrder(args);
+  assert.equal(pending.operation, 'PAY');
+  const retry = await service.createOrder(args);
+  assert.equal(retry.id, pending.id);
+  assert.equal(retry.status, 'PAID');
+  assert.deepEqual(keys, [pending.id, pending.id]);
+  assert.equal(state.reserved.length, 1);
 });
 
 test('an admin can cancel any order', async () => {
@@ -211,11 +217,16 @@ test('admin list returns every user\'s orders, filtered by user and status', asy
   assert.equal(cancelled.pagination.total, 0);
 });
 
-test('admin moves an order PAID -> SHIPPED -> DELIVERED', async () => {
+test('admin moves an order PAID -> APPROVED -> SHIPPED -> DELIVERED', async () => {
   const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
   const { id } = await create(service);
+  await assert.rejects(service.updateStatus({ id, status: 'SHIPPED' }), { status: 409 });
+  await service.updateStatus({ id, status: 'APPROVED' });
   assert.equal((await service.updateStatus({ id, status: 'SHIPPED' })).status, 'SHIPPED');
-  assert.equal((await service.updateStatus({ id, status: 'DELIVERED' })).status, 'DELIVERED');
+  const delivered = await service.updateStatus({ id, status: 'DELIVERED' });
+  assert.equal(delivered.status, 'DELIVERED');
+  assert.ok(delivered.completedAt);
+  assert.deepEqual(delivered.history.map(({ status }) => status), ['PENDING', 'PAID', 'APPROVED', 'SHIPPED', 'DELIVERED']);
 });
 
 test('refuses status changes that skip a step', async () => {

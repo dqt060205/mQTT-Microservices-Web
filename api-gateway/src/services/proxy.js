@@ -16,6 +16,7 @@ export function createServiceProxy(serviceDef) {
     timeout: config.proxyTimeout,
     proxyTimeout: config.proxyTimeout,
     on: {
+      proxyReq: (proxyReq) => proxyReq.removeHeader('x-internal-key'),
       error: (err, req, res) => {
         console.error(
           `[Gateway Proxy Error] [${serviceDef.id}] ${req.method} ${req.originalUrl} -> ${serviceDef.url}: ${err.message}`
@@ -30,7 +31,6 @@ export function createServiceProxy(serviceDef) {
               code: 'SERVICE_UNAVAILABLE',
               message: errorMessage,
               service: serviceDef.id,
-              target: serviceDef.url,
               timestamp: new Date().toISOString(),
             },
           });

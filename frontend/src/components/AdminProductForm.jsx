@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../api';
+import { categoryLabel } from '../utils/format.js';
 
-const EMPTY = { name: '', sku: '', description: '', price: '', stock: '0', imageUrl: '', categoryId: '' };
+const EMPTY = { name: '', sku: '', description: '', price: '', stock: '0', imageUrl: '', categoryId: '', isActive: true };
 
 // Create (/admin/products/new) and edit (/admin/products/:id/edit) share this form.
 export default function AdminProductForm() {
@@ -19,7 +20,7 @@ export default function AdminProductForm() {
     let alive = true;
     api.listCategories().then((c) => alive && setCategories(c)).catch(() => {});
     if (editing) {
-      api.getProduct(id)
+      (api.adminGetProduct ?? api.getProduct)(id)
         .then((p) => alive && setForm({
           name: p.name ?? '',
           sku: p.sku ?? '',
@@ -27,6 +28,7 @@ export default function AdminProductForm() {
           price: String(p.price ?? ''),
           stock: String(p.stock ?? 0),
           imageUrl: p.imageUrl ?? '',
+          isActive: p.isActive ?? true,
           categoryId: p.categoryId ?? p.category?.id ?? (typeof p.category === 'string' ? p.category : ''),
         }))
         .catch((e) => alive && setError(e.message))
@@ -51,51 +53,55 @@ export default function AdminProductForm() {
     }
   };
 
-  if (loading) return <p className="state">Loading…</p>;
+  if (loading) return <p className="state">Đang tải…</p>;
 
   return (
     <form className="panel admin-form" onSubmit={submit}>
-      <p className="crumbs"><Link to="/admin/products">Manage products</Link> › {editing ? 'Edit' : 'New'}</p>
-      <h1>{editing ? 'Edit product' : 'Add product'}</h1>
+      <p className="crumbs"><Link to="/admin/products">Quản lý sản phẩm</Link> › {editing ? 'Chỉnh sửa' : 'Thêm mới'}</p>
+      <h1>{editing ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'}</h1>
       {error && <p className="state error">{error}</p>}
 
-      <label className="field">Name
+      <label className="field">Tên sản phẩm
         <input value={form.name} onChange={set('name')} required maxLength={180} />
       </label>
 
       <div className="field-row">
-        <label className="field">SKU
+        <label className="field">Mã SKU
           <input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value.toUpperCase() })}
-            required maxLength={80} pattern="[A-Z0-9][A-Z0-9._\-]*" title="Capital letters, numbers, . _ and -" placeholder="MQTT-ESP32-001" />
+            required maxLength={80} pattern="[A-Z0-9][A-Z0-9._\-]*" title="Dùng chữ in hoa, chữ số, dấu chấm, gạch dưới hoặc gạch ngang" placeholder="MQTT-ESP32-001" />
         </label>
-        <label className="field">Category
+        <label className="field">Danh mục
           <select value={form.categoryId} onChange={set('categoryId')}>
-            <option value="">No category</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="">Chưa phân loại</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{categoryLabel(c.name)}</option>)}
           </select>
         </label>
       </div>
 
       <div className="field-row">
-        <label className="field">Price
+        <label className="field">Giá bán
           <input type="number" min="0.01" step="0.01" value={form.price} onChange={set('price')} required />
         </label>
-        <label className="field">Stock
+        {!api.adjustInventory && <label className="field">Tồn kho
           <input type="number" min="0" step="1" value={form.stock} onChange={set('stock')} required />
-        </label>
+        </label>}
       </div>
+      {!editing && api.adjustInventory && <p className="hint">Sau khi tạo, vào mục Kho hàng để nhập số lượng ban đầu.</p>}
+      {editing && api.adjustInventory && (
+        <label><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Đang kinh doanh</label>
+      )}
 
-      <label className="field">Image URL <small>(optional)</small>
+      <label className="field">Đường dẫn ảnh <small>(không bắt buộc)</small>
         <input type="url" value={form.imageUrl} onChange={set('imageUrl')} placeholder="https://…" maxLength={2048} />
       </label>
 
-      <label className="field">Description <small>(optional)</small>
+      <label className="field">Mô tả <small>(không bắt buộc)</small>
         <textarea rows={5} value={form.description} onChange={set('description')} maxLength={5000} />
       </label>
 
       <div className="form-actions">
-        <button className="btn btn-yellow" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Create product'}</button>
-        <Link to="/admin/products" className="btn btn-light">Cancel</Link>
+        <button className="btn btn-yellow" disabled={busy}>{busy ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo sản phẩm'}</button>
+        <Link to="/admin/products" className="btn btn-light">Hủy</Link>
       </div>
     </form>
   );

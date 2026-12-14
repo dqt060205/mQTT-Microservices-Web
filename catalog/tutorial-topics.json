@@ -8,7 +8,51 @@
     "readTime": 15,
     "query": "ESP32 Arduino IDE blink LED hướng dẫn cho người mới",
     "excerpt": "Cài board ESP32 vào Arduino IDE, chọn đúng cổng và nạp chương trình nhấp nháy LED đầu tiên.",
-    "content": "MỤC TIÊU\nNạp thành công chương trình Blink lên ESP32 và hiểu quy trình cài đặt, chọn board, chọn cổng.\n\nCHUẨN BỊ\n1 board ESP32 DevKit, 1 cáp micro-USB có dây dữ liệu, máy tính đã cài Arduino IDE.\n\nCÁC BƯỚC CHÍNH\n1. Thêm đường dẫn board ESP32 vào Boards Manager rồi cài gói esp32.\n2. Chọn board ESP32 Dev Module và cổng COM tương ứng.\n3. Mở ví dụ Blink, đổi chân LED thành 2 (LED trên board) rồi nạp.\n4. Giữ nút BOOT khi thấy chữ Connecting... nếu nạp bị lỗi.\n\nLỖI THƯỜNG GẶP\nKhông thấy cổng COM: thử cáp khác (nhiều cáp chỉ sạc) hoặc cài driver CP210x/CH340.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nNạp thành công chương trình Blink lên ESP32 và hiểu quy trình cài đặt, chọn board, chọn cổng.\n\nCHUẨN BỊ\n1 board ESP32 DevKit, 1 cáp micro-USB có dây dữ liệu, máy tính đã cài Arduino IDE.\n\nCÁC BƯỚC CHÍNH\n1. Thêm đường dẫn board ESP32 vào Boards Manager rồi cài gói esp32.\n2. Chọn board ESP32 Dev Module và cổng COM tương ứng.\n3. Mở ví dụ Blink, đổi chân LED thành 2 (LED trên board) rồi nạp.\n4. Giữ nút BOOT khi thấy chữ Connecting... nếu nạp bị lỗi.\n\nLỖI THƯỜNG GẶP\nKhông thấy cổng COM: thử cáp khác (nhiều cáp chỉ sạc) hoặc cài driver CP210x/CH340.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 2,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "LED 5 mm",
+        "quantity": 1,
+        "sku": "MQTT-LED-RESISTOR-KIT"
+      },
+      {
+        "name": "Điện trở 220 Ω",
+        "quantity": 1,
+        "sku": "MQTT-RES-220R-025W",
+        "note": "Mắc nối tiếp với LED."
+      },
+      {
+        "name": "Máy tính có Arduino IDE",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "Yh9PsNiD99c",
+      "channel": "Technifyi",
+      "thumbnail": "https://i.ytimg.com/vi/Yh9PsNiD99c/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=Yh9PsNiD99c"
+    }
   },
   {
     "slug": "esp32-wifi-web-server",
@@ -19,7 +63,51 @@
     "readTime": 25,
     "query": "ESP32 WiFi web server điều khiển LED Arduino",
     "excerpt": "Kết nối ESP32 vào WiFi và tạo trang web nhỏ để bật tắt LED từ điện thoại.",
-    "content": "MỤC TIÊU\nChạy web server trên ESP32, truy cập bằng địa chỉ IP trong cùng mạng WiFi.\n\nCHUẨN BỊ\nESP32, LED + điện trở 220 Ω, breadboard, mạng WiFi 2.4 GHz (ESP32 không dùng 5 GHz).\n\nCÁC BƯỚC CHÍNH\n1. Kết nối WiFi bằng WiFi.begin() và chờ có địa chỉ IP.\n2. Khởi tạo WebServer hoặc ESPAsyncWebServer và định nghĩa các đường dẫn /on, /off.\n3. Mở địa chỉ IP in ra Serial Monitor trên điện thoại.\n4. Thêm trạng thái LED vào trang HTML.\n\nLỖI THƯỜNG GẶP\nKhông kết nối được WiFi: kiểm tra tên mạng, mật khẩu và đảm bảo là băng tần 2.4 GHz.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nChạy web server trên ESP32, truy cập bằng địa chỉ IP trong cùng mạng WiFi.\n\nCHUẨN BỊ\nESP32, LED + điện trở 220 Ω, breadboard, mạng WiFi 2.4 GHz (ESP32 không dùng 5 GHz).\n\nCÁC BƯỚC CHÍNH\n1. Kết nối WiFi bằng WiFi.begin() và chờ có địa chỉ IP.\n2. Khởi tạo WebServer hoặc ESPAsyncWebServer và định nghĩa các đường dẫn /on, /off.\n3. Mở địa chỉ IP in ra Serial Monitor trên điện thoại.\n4. Thêm trạng thái LED vào trang HTML.\n\nLỖI THƯỜNG GẶP\nKhông kết nối được WiFi: kiểm tra tên mạng, mật khẩu và đảm bảo là băng tần 2.4 GHz.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 2,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "LED 5 mm",
+        "quantity": 1,
+        "sku": "MQTT-LED-RESISTOR-KIT"
+      },
+      {
+        "name": "Điện trở 220 Ω",
+        "quantity": 1,
+        "sku": "MQTT-RES-220R-025W",
+        "note": "Mắc nối tiếp với LED."
+      },
+      {
+        "name": "Mạng Wi-Fi 2,4 GHz",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "ApGwxX6VVzk",
+      "channel": "Rui Santos",
+      "thumbnail": "https://i.ytimg.com/vi/ApGwxX6VVzk/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=ApGwxX6VVzk"
+    }
   },
   {
     "slug": "esp32-mqtt-publish",
@@ -30,7 +118,38 @@
     "readTime": 30,
     "query": "ESP32 MQTT publish subscribe Mosquitto PubSubClient hướng dẫn",
     "excerpt": "Kết nối ESP32 tới MQTT broker và gửi dữ liệu JSON theo chu kỳ.",
-    "content": "MỤC TIÊU\nHiểu mô hình publish/subscribe và gửi dữ liệu từ ESP32 lên broker.\n\nCHUẨN BỊ\nESP32, broker MQTT (Mosquitto cài trên máy hoặc broker công cộng để thử), thư viện PubSubClient.\n\nCÁC BƯỚC CHÍNH\n1. Cài thư viện PubSubClient.\n2. Kết nối WiFi rồi kết nối broker (địa chỉ, cổng 1883).\n3. Publish JSON lên một topic, ví dụ mqtt/demo/temperature.\n4. Dùng MQTT Explorer hoặc mosquitto_sub để xem dữ liệu.\n\nLỖI THƯỜNG GẶP\nMất kết nối liên tục: đặt clientId khác nhau cho mỗi thiết bị và tự kết nối lại khi rớt mạng. Không gửi thông tin nhạy cảm lên broker công cộng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nHiểu mô hình publish/subscribe và gửi dữ liệu từ ESP32 lên broker.\n\nCHUẨN BỊ\nESP32, broker MQTT (Mosquitto cài trên máy hoặc broker công cộng để thử), thư viện PubSubClient.\n\nCÁC BƯỚC CHÍNH\n1. Cài thư viện PubSubClient.\n2. Kết nối WiFi rồi kết nối broker (địa chỉ, cổng 1883).\n3. Publish JSON lên một topic, ví dụ mqtt/demo/temperature.\n4. Dùng MQTT Explorer hoặc mosquitto_sub để xem dữ liệu.\n\nLỖI THƯỜNG GẶP\nMất kết nối liên tục: đặt clientId khác nhau cho mỗi thiết bị và tự kết nối lại khi rớt mạng. Không gửi thông tin nhạy cảm lên broker công cộng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Máy tính chạy broker và MQTT client",
+        "quantity": 1
+      },
+      {
+        "name": "Mạng Wi-Fi 2,4 GHz",
+        "quantity": 1
+      },
+      {
+        "name": "Thư viện PubSubClient",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "aON-ubJhLvE",
+      "channel": "Tech With Alex",
+      "thumbnail": "https://i.ytimg.com/vi/aON-ubJhLvE/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=aON-ubJhLvE"
+    }
   },
   {
     "slug": "esp32-dht22",
@@ -41,7 +160,51 @@
     "readTime": 15,
     "query": "ESP32 DHT22 đọc nhiệt độ độ ẩm Arduino",
     "excerpt": "Đấu nối DHT22, đọc nhiệt độ và độ ẩm và xử lý trường hợp đọc lỗi.",
-    "content": "MỤC TIÊU\nĐọc được nhiệt độ và độ ẩm từ DHT22 và in ra Serial Monitor.\n\nCHUẨN BỊ\nESP32 (hoặc Uno), DHT22, điện trở kéo lên 10 kΩ nếu module không có sẵn, thư viện DHT sensor library.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND và chân dữ liệu của DHT22 vào một chân GPIO.\n2. Cài thư viện DHT sensor library của Adafruit.\n3. Gọi readTemperature() và readHumidity() mỗi 2 giây trở lên.\n4. Kiểm tra giá trị NaN để bỏ qua lần đọc lỗi.\n\nLỖI THƯỜNG GẶP\nKết quả NaN: kiểm tra dây, điện trở kéo lên và không đọc nhanh hơn 2 giây một lần.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nĐọc được nhiệt độ và độ ẩm từ DHT22 và in ra Serial Monitor.\n\nCHUẨN BỊ\nESP32 (hoặc Uno), DHT22, điện trở kéo lên 10 kΩ nếu module không có sẵn, thư viện DHT sensor library.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND và chân dữ liệu của DHT22 vào một chân GPIO.\n2. Cài thư viện DHT sensor library của Adafruit.\n3. Gọi readTemperature() và readHumidity() mỗi 2 giây trở lên.\n4. Kiểm tra giá trị NaN để bỏ qua lần đọc lỗi.\n\nLỖI THƯỜNG GẶP\nKết quả NaN: kiểm tra dây, điện trở kéo lên và không đọc nhanh hơn 2 giây một lần.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 3,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Cảm biến DHT22",
+        "quantity": 1,
+        "sku": "MQTT-DHT22"
+      },
+      {
+        "name": "Điện trở 10 kΩ",
+        "quantity": 1,
+        "sku": "MQTT-RES-10K-025W",
+        "note": "Dùng cho đường dữ liệu nếu cảm biến chưa có điện trở kéo lên."
+      },
+      {
+        "name": "Thư viện DHT sensor library",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "sJ12QFqOTnY",
+      "channel": "Shilleh",
+      "thumbnail": "https://i.ytimg.com/vi/sJ12QFqOTnY/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=sJ12QFqOTnY"
+    }
   },
   {
     "slug": "arduino-uno-getting-started",
@@ -52,7 +215,34 @@
     "readTime": 20,
     "query": "Arduino Uno hướng dẫn cho người mới bắt đầu cài Arduino IDE blink LED",
     "excerpt": "Làm quen Arduino IDE, cấu trúc setup() và loop(), nạp chương trình Blink.",
-    "content": "MỤC TIÊU\nCài môi trường, nạp thành công chương trình đầu tiên cho Arduino Uno.\n\nCHUẨN BỊ\nArduino Uno hoặc bản tương thích, cáp USB, Arduino IDE.\n\nCÁC BƯỚC CHÍNH\n1. Cài Arduino IDE và driver CH340 nếu dùng bản tương thích.\n2. Chọn board Arduino Uno và cổng COM.\n3. Mở File > Examples > Basics > Blink và nạp.\n4. Thay đổi thời gian delay để thấy LED nhấp nháy nhanh chậm.\n\nLỖI THƯỜNG GẶP\nLỗi không nạp được: kiểm tra đúng cổng COM và rút các dây nối vào chân 0, 1 khi nạp.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nCài môi trường, nạp thành công chương trình đầu tiên cho Arduino Uno.\n\nCHUẨN BỊ\nArduino Uno hoặc bản tương thích, cáp USB, Arduino IDE.\n\nCÁC BƯỚC CHÍNH\n1. Cài Arduino IDE và driver CH340 nếu dùng bản tương thích.\n2. Chọn board Arduino Uno và cổng COM.\n3. Mở File > Examples > Basics > Blink và nạp.\n4. Thay đổi thời gian delay để thấy LED nhấp nháy nhanh chậm.\n\nLỖI THƯỜNG GẶP\nLỗi không nạp được: kiểm tra đúng cổng COM và rút các dây nối vào chân 0, 1 khi nạp.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Arduino Uno R3",
+        "quantity": 1,
+        "sku": "MQTT-UNO-R3"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho Uno",
+        "quantity": 1,
+        "note": "Dùng cáp phù hợp với cổng trên board để nạp và cấp nguồn."
+      },
+      {
+        "name": "Máy tính có Arduino IDE",
+        "quantity": 1
+      },
+      {
+        "name": "LED tích hợp trên Uno",
+        "quantity": 1,
+        "note": "Dùng LED trên board cho ví dụ Blink."
+      }
+    ],
+    "video": {
+      "videoId": "XYs0lm7Pe9M",
+      "channel": "Laboratório de Circuitos",
+      "thumbnail": "https://i.ytimg.com/vi/XYs0lm7Pe9M/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=XYs0lm7Pe9M"
+    }
   },
   {
     "slug": "arduino-breadboard-led-button",
@@ -63,7 +253,52 @@
     "readTime": 20,
     "query": "Arduino breadboard LED nút nhấn cơ bản hướng dẫn",
     "excerpt": "Cách lắp mạch trên breadboard, tính điện trở cho LED và đọc nút nhấn.",
-    "content": "MỤC TIÊU\nLắp mạch LED + nút nhấn không cần hàn và hiểu điện trở kéo lên.\n\nCHUẨN BỊ\nArduino, breadboard, LED, điện trở 220 Ω, nút nhấn, dây jumper.\n\nCÁC BƯỚC CHÍNH\n1. Hiểu cách các lỗ trên breadboard được nối với nhau.\n2. Nối LED qua điện trở tới chân số, cực dài của LED về phía chân tín hiệu.\n3. Dùng INPUT_PULLUP cho nút nhấn để khỏi cần điện trở ngoài.\n4. Viết chương trình bật LED khi nhấn nút.\n\nLỖI THƯỜNG GẶP\nLED không sáng: đảo chiều LED; nút nhấn đọc lung tung: dùng INPUT_PULLUP và chống rung bằng phần mềm.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nLắp mạch LED + nút nhấn không cần hàn và hiểu điện trở kéo lên.\n\nCHUẨN BỊ\nArduino, breadboard, LED, điện trở 220 Ω, nút nhấn, dây jumper.\n\nCÁC BƯỚC CHÍNH\n1. Hiểu cách các lỗ trên breadboard được nối với nhau.\n2. Nối LED qua điện trở tới chân số, cực dài của LED về phía chân tín hiệu.\n3. Dùng INPUT_PULLUP cho nút nhấn để khỏi cần điện trở ngoài.\n4. Viết chương trình bật LED khi nhấn nút.\n\nLỖI THƯỜNG GẶP\nLED không sáng: đảo chiều LED; nút nhấn đọc lung tung: dùng INPUT_PULLUP và chống rung bằng phần mềm.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Arduino Uno R3",
+        "quantity": 1,
+        "sku": "MQTT-UNO-R3"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho Uno",
+        "quantity": 1,
+        "note": "Dùng cáp phù hợp với cổng trên board để nạp và cấp nguồn."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 4,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "LED 5 mm",
+        "quantity": 1,
+        "sku": "MQTT-LED-RESISTOR-KIT"
+      },
+      {
+        "name": "Điện trở 220 Ω",
+        "quantity": 1,
+        "sku": "MQTT-RES-220R-025W",
+        "note": "Mắc nối tiếp với LED."
+      },
+      {
+        "name": "Nút nhấn tact",
+        "quantity": 1,
+        "sku": "MQTT-BUTTON-TACT-6MM",
+        "note": "Dùng chế độ INPUT_PULLUP trong ví dụ."
+      }
+    ],
+    "video": {
+      "videoId": "18iaHoCGnno",
+      "channel": "Arduniv",
+      "thumbnail": "https://i.ytimg.com/vi/18iaHoCGnno/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=18iaHoCGnno"
+    }
   },
   {
     "slug": "arduino-ultrasonic-hc-sr04",
@@ -74,7 +309,45 @@
     "readTime": 20,
     "query": "Arduino HC-SR04 đo khoảng cách cảm biến siêu âm",
     "excerpt": "Đo khoảng cách bằng Trig/Echo và chuyển thời gian sang centimet.",
-    "content": "MỤC TIÊU\nĐo được khoảng cách và hiển thị trên Serial Monitor.\n\nCHUẨN BỊ\nArduino Uno, HC-SR04, dây jumper. Khi dùng ESP32 phải chia áp chân Echo xuống 3.3 V.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC 5 V, GND, Trig và Echo vào hai chân số.\n2. Gửi xung 10 µs ở chân Trig.\n3. Đo độ rộng xung ở chân Echo bằng pulseIn().\n4. Tính khoảng cách = thời gian x 0.0343 / 2 (cm).\n\nLỖI THƯỜNG GẶP\nSố liệu nhảy: lấy trung bình nhiều lần đo và tránh bề mặt xốp, nghiêng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nĐo được khoảng cách và hiển thị trên Serial Monitor.\n\nCHUẨN BỊ\nArduino Uno, HC-SR04, dây jumper. Khi dùng ESP32 phải chia áp chân Echo xuống 3.3 V.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC 5 V, GND, Trig và Echo vào hai chân số.\n2. Gửi xung 10 µs ở chân Trig.\n3. Đo độ rộng xung ở chân Echo bằng pulseIn().\n4. Tính khoảng cách = thời gian x 0.0343 / 2 (cm).\n\nLỖI THƯỜNG GẶP\nSố liệu nhảy: lấy trung bình nhiều lần đo và tránh bề mặt xốp, nghiêng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Arduino Uno R3",
+        "quantity": 1,
+        "sku": "MQTT-UNO-R3"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho Uno",
+        "quantity": 1,
+        "note": "Dùng cáp phù hợp với cổng trên board để nạp và cấp nguồn."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 4,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Cảm biến siêu âm HC-SR04",
+        "quantity": 1,
+        "sku": "MQTT-HC-SR04"
+      },
+      {
+        "name": "Bộ chia áp cho chân Echo",
+        "quantity": 1,
+        "note": "Chỉ cần nếu đổi sang board GPIO 3,3 V như ESP32."
+      }
+    ],
+    "video": {
+      "videoId": "6F1B_N6LuKw",
+      "channel": "DroneBot Workshop",
+      "thumbnail": "https://i.ytimg.com/vi/6F1B_N6LuKw/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=6F1B_N6LuKw"
+    }
   },
   {
     "slug": "bme280-i2c",
@@ -85,7 +358,46 @@
     "readTime": 20,
     "query": "BME280 ESP32 Arduino I2C áp suất nhiệt độ độ ẩm",
     "excerpt": "Nối BME280 qua I2C, quét địa chỉ và đọc ba thông số môi trường.",
-    "content": "MỤC TIÊU\nĐọc áp suất, nhiệt độ, độ ẩm từ BME280.\n\nCHUẨN BỊ\nESP32 hoặc Arduino, BME280, thư viện Adafruit BME280.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND, SDA, SCL.\n2. Chạy chương trình I2C scanner để biết địa chỉ (0x76 hoặc 0x77).\n3. Khởi tạo Adafruit_BME280 với đúng địa chỉ.\n4. In ba giá trị ra Serial Monitor.\n\nLỖI THƯỜNG GẶP\nKhông tìm thấy cảm biến: sai địa chỉ I2C hoặc nhầm module BMP280 (không có độ ẩm).\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nĐọc áp suất, nhiệt độ, độ ẩm từ BME280.\n\nCHUẨN BỊ\nESP32 hoặc Arduino, BME280, thư viện Adafruit BME280.\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND, SDA, SCL.\n2. Chạy chương trình I2C scanner để biết địa chỉ (0x76 hoặc 0x77).\n3. Khởi tạo Adafruit_BME280 với đúng địa chỉ.\n4. In ba giá trị ra Serial Monitor.\n\nLỖI THƯỜNG GẶP\nKhông tìm thấy cảm biến: sai địa chỉ I2C hoặc nhầm module BMP280 (không có độ ẩm).\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 4,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Module BME280 I²C",
+        "quantity": 1,
+        "sku": "MQTT-BME280",
+        "note": "Kiểm tra nhãn cấp nguồn của module và dùng mức logic 3,3 V."
+      },
+      {
+        "name": "Thư viện Adafruit BME280 và Adafruit Unified Sensor",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "Ekp7K8W3MeE",
+      "channel": "Uteh Str",
+      "thumbnail": "https://i.ytimg.com/vi/Ekp7K8W3MeE/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=Ekp7K8W3MeE"
+    }
   },
   {
     "slug": "pir-motion-alarm",
@@ -96,7 +408,45 @@
     "readTime": 20,
     "query": "cảm biến chuyển động PIR HC-SR501 Arduino báo động còi buzzer",
     "excerpt": "Dùng cảm biến PIR phát hiện người và bật còi cảnh báo.",
-    "content": "MỤC TIÊU\nLàm mạch báo động đơn giản với PIR và buzzer.\n\nCHUẨN BỊ\nArduino, HC-SR501, buzzer, dây jumper.\n\nCÁC BƯỚC CHÍNH\n1. Đợi PIR ổn định khoảng 30-60 giây sau khi cấp nguồn.\n2. Nối chân OUT vào chân số của Arduino.\n3. Khi OUT lên mức cao thì bật buzzer.\n4. Chỉnh hai biến trở để thay đổi độ nhạy và thời gian giữ.\n\nLỖI THƯỜNG GẶP\nBáo giả liên tục: tránh hướng cảm biến vào cửa sổ, quạt gió hoặc nguồn nhiệt.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nLàm mạch báo động đơn giản với PIR và buzzer.\n\nCHUẨN BỊ\nArduino, HC-SR501, buzzer, dây jumper.\n\nCÁC BƯỚC CHÍNH\n1. Đợi PIR ổn định khoảng 30-60 giây sau khi cấp nguồn.\n2. Nối chân OUT vào chân số của Arduino.\n3. Khi OUT lên mức cao thì bật buzzer.\n4. Chỉnh hai biến trở để thay đổi độ nhạy và thời gian giữ.\n\nLỖI THƯỜNG GẶP\nBáo giả liên tục: tránh hướng cảm biến vào cửa sổ, quạt gió hoặc nguồn nhiệt.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Arduino Uno R3",
+        "quantity": 1,
+        "sku": "MQTT-UNO-R3"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho Uno",
+        "quantity": 1,
+        "note": "Dùng cáp phù hợp với cổng trên board để nạp và cấp nguồn."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 5,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Cảm biến chuyển động HC-SR501",
+        "quantity": 1,
+        "sku": "MQTT-HC-SR501"
+      },
+      {
+        "name": "Module buzzer chủ động 5 V có ngõ điều khiển",
+        "quantity": 1,
+        "sku": "MQTT-BUZZER-5V-ACTIVE"
+      }
+    ],
+    "video": {
+      "videoId": "5YpVYsDrbb0",
+      "channel": "Robot Amateur",
+      "thumbnail": "https://i.ytimg.com/vi/5YpVYsDrbb0/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=5YpVYsDrbb0"
+    }
   },
   {
     "slug": "oled-ssd1306",
@@ -107,7 +457,45 @@
     "readTime": 20,
     "query": "SSD1306 OLED I2C ESP32 Arduino hiển thị chữ hình",
     "excerpt": "Nối OLED qua I2C và hiển thị chữ, số, hình đơn giản.",
-    "content": "MỤC TIÊU\nHiển thị giá trị cảm biến lên OLED 0.96 inch.\n\nCHUẨN BỊ\nESP32 hoặc Arduino, OLED SSD1306 I2C, thư viện Adafruit_SSD1306 và Adafruit_GFX (hoặc U8g2).\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND, SDA, SCL.\n2. Khởi tạo màn hình với địa chỉ 0x3C.\n3. Dùng display.setCursor() và display.println() để in nội dung.\n4. Gọi display.display() để cập nhật.\n\nLỖI THƯỜNG GẶP\nMàn hình đen: kiểm tra địa chỉ I2C và chạy I2C scanner.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nHiển thị giá trị cảm biến lên OLED 0.96 inch.\n\nCHUẨN BỊ\nESP32 hoặc Arduino, OLED SSD1306 I2C, thư viện Adafruit_SSD1306 và Adafruit_GFX (hoặc U8g2).\n\nCÁC BƯỚC CHÍNH\n1. Nối VCC, GND, SDA, SCL.\n2. Khởi tạo màn hình với địa chỉ 0x3C.\n3. Dùng display.setCursor() và display.println() để in nội dung.\n4. Gọi display.display() để cập nhật.\n\nLỖI THƯỜNG GẶP\nMàn hình đen: kiểm tra địa chỉ I2C và chạy I2C scanner.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 4,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Màn hình OLED SSD1306 I²C",
+        "quantity": 1,
+        "sku": "MQTT-OLED-SSD1306-096"
+      },
+      {
+        "name": "Thư viện Adafruit SSD1306 và GFX hoặc U8g2",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "86HhwyYJwrk",
+      "channel": "EmbeddedNerd",
+      "thumbnail": "https://i.ytimg.com/vi/86HhwyYJwrk/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=86HhwyYJwrk"
+    }
   },
   {
     "slug": "relay-control-safe",
@@ -118,7 +506,56 @@
     "readTime": 25,
     "query": "module relay Arduino ESP32 điều khiển thiết bị an toàn",
     "excerpt": "Hiểu cách dùng relay, phân biệt chân NO/NC/COM và các lưu ý an toàn điện.",
-    "content": "MỤC TIÊU\nĐóng ngắt tải điện áp thấp bằng relay và hiểu nguyên tắc an toàn trước khi dùng điện lưới.\n\nCHUẨN BỊ\nArduino hoặc ESP32, module relay 5 V, tải thử điện áp thấp (đèn 12 V hoặc LED).\n\nCÁC BƯỚC CHÍNH\n1. Cấp nguồn 5 V cho module, nối chân IN vào GPIO.\n2. Nhiều module relay kích mức thấp: IN = LOW thì relay đóng.\n3. Nối tải qua COM và NO.\n4. Thử với điện áp thấp trước khi nghĩ đến điện lưới.\n\nLỖI THƯỜNG GẶP\nAN TOÀN: điện 220 V có thể gây chết người. Nếu chưa có kinh nghiệm, không tự đấu dây điện lưới; luôn ngắt điện khi đấu nối và dùng hộp che chắn.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nĐóng ngắt tải điện áp thấp bằng relay và hiểu nguyên tắc an toàn trước khi dùng điện lưới.\n\nCHUẨN BỊ\nArduino hoặc ESP32, module relay 5 V, tải thử điện áp thấp (đèn 12 V hoặc LED).\n\nCÁC BƯỚC CHÍNH\n1. Cấp nguồn 5 V cho module, nối chân IN vào GPIO.\n2. Nhiều module relay kích mức thấp: IN = LOW thì relay đóng.\n3. Nối tải qua COM và NO.\n4. Thử với điện áp thấp trước khi nghĩ đến điện lưới.\n\nLỖI THƯỜNG GẶP\nAN TOÀN: điện 220 V có thể gây chết người. Nếu chưa có kinh nghiệm, không tự đấu dây điện lưới; luôn ngắt điện khi đấu nối và dùng hộp che chắn.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Arduino Uno R3",
+        "quantity": 1,
+        "sku": "MQTT-UNO-R3"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho Uno",
+        "quantity": 1,
+        "note": "Dùng cáp phù hợp với cổng trên board để nạp và cấp nguồn."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 6,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "LED 5 mm",
+        "quantity": 1,
+        "sku": "MQTT-LED-RESISTOR-KIT"
+      },
+      {
+        "name": "Điện trở 220 Ω",
+        "quantity": 1,
+        "sku": "MQTT-RES-220R-025W",
+        "note": "Mắc nối tiếp với LED."
+      },
+      {
+        "name": "Module relay 5 V một kênh",
+        "quantity": 1,
+        "sku": "MQTT-RELAY-1CH-5V"
+      },
+      {
+        "name": "Nguồn DC 5 V cho mạch thử",
+        "quantity": 1,
+        "note": "Chỉ thử với tải DC điện áp thấp như LED có điện trở."
+      }
+    ],
+    "video": {
+      "videoId": "0BNcI8jMcXE",
+      "channel": "Tinker & Build",
+      "thumbnail": "https://i.ytimg.com/vi/0BNcI8jMcXE/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=0BNcI8jMcXE"
+    }
   },
   {
     "slug": "servo-sg90",
@@ -129,7 +566,51 @@
     "readTime": 15,
     "query": "servo SG90 Arduino điều khiển góc quay thư viện Servo",
     "excerpt": "Điều khiển góc quay servo bằng thư viện Servo.",
-    "content": "MỤC TIÊU\nQuay servo tới các góc mong muốn bằng Arduino.\n\nCHUẨN BỊ\nArduino, servo SG90, dây jumper, nguồn riêng 5 V nếu dùng nhiều servo.\n\nCÁC BƯỚC CHÍNH\n1. Nối dây cam/vàng vào chân PWM, đỏ vào 5 V, nâu/đen vào GND.\n2. Dùng thư viện Servo: attach(chân) rồi write(góc).\n3. Viết vòng lặp quét từ 0 đến 180 độ.\n4. Dùng biến trở để điều khiển góc.\n\nLỖI THƯỜNG GẶP\nServo giật hoặc board tự reset: cấp nguồn riêng cho servo và nối chung GND.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nQuay servo tới các góc mong muốn bằng Arduino.\n\nCHUẨN BỊ\nArduino, servo SG90, dây jumper, nguồn riêng 5 V nếu dùng nhiều servo.\n\nCÁC BƯỚC CHÍNH\n1. Nối dây cam/vàng vào chân PWM, đỏ vào 5 V, nâu/đen vào GND.\n2. Dùng thư viện Servo: attach(chân) rồi write(góc).\n3. Viết vòng lặp quét từ 0 đến 180 độ.\n4. Dùng biến trở để điều khiển góc.\n\nLỖI THƯỜNG GẶP\nServo giật hoặc board tự reset: cấp nguồn riêng cho servo và nối chung GND.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Arduino Uno R3",
+        "quantity": 1,
+        "sku": "MQTT-UNO-R3"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho Uno",
+        "quantity": 1,
+        "note": "Dùng cáp phù hợp với cổng trên board để nạp và cấp nguồn."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 4,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Servo SG90",
+        "quantity": 1,
+        "sku": "MQTT-SERVO-SG90"
+      },
+      {
+        "name": "Nguồn DC 5 V cho servo",
+        "quantity": 1,
+        "note": "Nối chung GND giữa nguồn servo và Arduino."
+      },
+      {
+        "name": "Biến trở 10 kΩ",
+        "quantity": 1,
+        "sku": "MQTT-POT-10K",
+        "note": "Tùy chọn cho phần mở rộng điều chỉnh góc."
+      }
+    ],
+    "video": {
+      "videoId": "tCYVFxigR3o",
+      "channel": "Hack The Wire",
+      "thumbnail": "https://i.ytimg.com/vi/tCYVFxigR3o/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=tCYVFxigR3o"
+    }
   },
   {
     "slug": "rfid-rc522-door",
@@ -140,7 +621,70 @@
     "readTime": 40,
     "query": "RFID RC522 Arduino ESP32 đọc thẻ mở khóa relay",
     "excerpt": "Đọc UID thẻ RFID và đóng relay khi gặp thẻ hợp lệ.",
-    "content": "MỤC TIÊU\nLàm khóa cửa cơ bản: nhận thẻ hợp lệ thì kích relay.\n\nCHUẨN BỊ\nArduino hoặc ESP32, MFRC522, thẻ/móc khóa, relay, thư viện MFRC522. Module chỉ dùng 3.3 V.\n\nCÁC BƯỚC CHÍNH\n1. Nối SPI: SDA(SS), SCK, MOSI, MISO, RST và 3.3 V.\n2. Đọc UID thẻ bằng thư viện MFRC522.\n3. So sánh UID với danh sách thẻ cho phép.\n4. Kích relay trong vài giây khi thẻ hợp lệ.\n\nLỖI THƯỜNG GẶP\nCấp 5 V có thể làm hỏng module. UID thẻ MIFARE dễ bị sao chép nên đây chỉ phù hợp dự án học tập, không dùng bảo vệ tài sản quan trọng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nLàm khóa cửa cơ bản: nhận thẻ hợp lệ thì kích relay.\n\nCHUẨN BỊ\nArduino hoặc ESP32, MFRC522, thẻ/móc khóa, relay, thư viện MFRC522. Module chỉ dùng 3.3 V.\n\nCÁC BƯỚC CHÍNH\n1. Nối SPI: SDA(SS), SCK, MOSI, MISO, RST và 3.3 V.\n2. Đọc UID thẻ bằng thư viện MFRC522.\n3. So sánh UID với danh sách thẻ cho phép.\n4. Kích relay trong vài giây khi thẻ hợp lệ.\n\nLỖI THƯỜNG GẶP\nCấp 5 V có thể làm hỏng module. UID thẻ MIFARE dễ bị sao chép nên đây chỉ phù hợp dự án học tập, không dùng bảo vệ tài sản quan trọng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 1,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 10,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "LED 5 mm",
+        "quantity": 1,
+        "sku": "MQTT-LED-RESISTOR-KIT"
+      },
+      {
+        "name": "Điện trở 220 Ω",
+        "quantity": 1,
+        "sku": "MQTT-RES-220R-025W",
+        "note": "Mắc nối tiếp với LED."
+      },
+      {
+        "name": "Module RFID MFRC522 3,3 V",
+        "quantity": 1,
+        "sku": "MQTT-MFRC522"
+      },
+      {
+        "name": "Thẻ hoặc móc khóa tương thích",
+        "quantity": 1
+      },
+      {
+        "name": "Module relay có ngõ vào tương thích GPIO 3,3 V",
+        "quantity": 1,
+        "note": "Dùng để đóng ngắt đèn báo mô phỏng."
+      },
+      {
+        "name": "Nguồn cấp phù hợp với relay",
+        "quantity": 1,
+        "note": "Tách nguồn module khỏi chân GPIO."
+      },
+      {
+        "name": "Thư viện MFRC522",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "O8cBQjnIfWw",
+      "channel": "Taste The Code",
+      "thumbnail": "https://i.ytimg.com/vi/O8cBQjnIfWw/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=O8cBQjnIfWw"
+    }
   },
   {
     "slug": "lora-sx1278",
@@ -151,7 +695,50 @@
     "readTime": 40,
     "query": "LoRa SX1278 Ra-02 Arduino ESP32 truyền nhận dữ liệu",
     "excerpt": "Nối Ra-02 qua SPI và truyền nhận gói tin giữa hai board.",
-    "content": "MỤC TIÊU\nGửi và nhận dữ liệu giữa hai node LoRa.\n\nCHUẨN BỊ\nHai board Arduino/ESP32, hai module SX1278, anten 433 MHz, thư viện LoRa của Sandeep Mistry.\n\nCÁC BƯỚC CHÍNH\n1. Nối SPI và các chân NSS, RST, DIO0 theo thư viện.\n2. Khởi tạo LoRa.begin(433E6).\n3. Một board gửi LoRa.beginPacket()...endPacket(); board kia nhận bằng parsePacket().\n4. Thử khoảng cách xa dần.\n\nLỖI THƯỜNG GẶP\nKhông bao giờ phát khi chưa gắn anten. Module chỉ dùng 3.3 V. Kiểm tra quy định tần số tại nơi sử dụng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nGửi và nhận dữ liệu giữa hai node LoRa.\n\nCHUẨN BỊ\nHai board Arduino/ESP32, hai module SX1278, anten 433 MHz, thư viện LoRa của Sandeep Mistry.\n\nCÁC BƯỚC CHÍNH\n1. Nối SPI và các chân NSS, RST, DIO0 theo thư viện.\n2. Khởi tạo LoRa.begin(433E6).\n3. Một board gửi LoRa.beginPacket()...endPacket(); board kia nhận bằng parsePacket().\n4. Thử khoảng cách xa dần.\n\nLỖI THƯỜNG GẶP\nKhông bao giờ phát khi chưa gắn anten. Module chỉ dùng 3.3 V. Kiểm tra quy định tần số tại nơi sử dụng.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "ESP32 DevKit V1",
+        "quantity": 2,
+        "sku": "MQTT-ESP32-DEVKIT-V1"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 2,
+        "sku": "MQTT-CABLE-MICROUSB-1M",
+        "note": "Nạp chương trình và cấp nguồn 5 V qua USB."
+      },
+      {
+        "name": "Breadboard",
+        "quantity": 2,
+        "sku": "MQTT-BREADBOARD-830"
+      },
+      {
+        "name": "Dây jumper",
+        "quantity": 14,
+        "sku": "MQTT-JUMPER-3X40"
+      },
+      {
+        "name": "Module LoRa SX1278 433 MHz",
+        "quantity": 2,
+        "sku": "MQTT-LORA-SX1278-433"
+      },
+      {
+        "name": "Anten 433 MHz phù hợp",
+        "quantity": 2,
+        "note": "Gắn anten trước khi cấp nguồn để thử truyền."
+      },
+      {
+        "name": "Thư viện LoRa của Sandeep Mistry",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "eSacEvaOUeM",
+      "channel": "EmbeddedThere",
+      "thumbnail": "https://i.ytimg.com/vi/eSacEvaOUeM/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=eSacEvaOUeM"
+    }
   },
   {
     "slug": "stm32-freertos-nucleo",
@@ -162,7 +749,33 @@
     "readTime": 40,
     "query": "STM32 Nucleo FreeRTOS CubeIDE tutorial tạo task queue",
     "excerpt": "Tạo hai task FreeRTOS bằng STM32CubeIDE và trao đổi dữ liệu qua queue.",
-    "content": "MỤC TIÊU\nChạy hai task song song và truyền dữ liệu giữa chúng.\n\nCHUẨN BỊ\nNucleo-F446RE, cáp USB, STM32CubeIDE.\n\nCÁC BƯỚC CHÍNH\n1. Tạo project cho STM32F446RE, bật FREERTOS (CMSIS_V2) trong Middleware.\n2. Thêm hai task và một queue trong giao diện CubeMX.\n3. Viết nội dung task: nhấp nháy LED và gửi/nhận dữ liệu qua queue.\n4. Build, nạp bằng ST-LINK và quan sát.\n\nLỖI THƯỜNG GẶP\nHệ thống treo: kiểm tra kích thước stack của task và không gọi hàm chặn trong ngắt.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nChạy hai task song song và truyền dữ liệu giữa chúng.\n\nCHUẨN BỊ\nNucleo-F446RE, cáp USB, STM32CubeIDE.\n\nCÁC BƯỚC CHÍNH\n1. Tạo project cho STM32F446RE, bật FREERTOS (CMSIS_V2) trong Middleware.\n2. Thêm hai task và một queue trong giao diện CubeMX.\n3. Viết nội dung task: nhấp nháy LED và gửi/nhận dữ liệu qua queue.\n4. Build, nạp bằng ST-LINK và quan sát.\n\nLỖI THƯỜNG GẶP\nHệ thống treo: kiểm tra kích thước stack của task và không gọi hàm chặn trong ngắt.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "STM32 Nucleo-F446RE",
+        "quantity": 1,
+        "sku": "MQTT-NUCLEO-F446RE"
+      },
+      {
+        "name": "Cáp USB truyền dữ liệu cho ST-LINK",
+        "quantity": 1,
+        "note": "Nạp và cấp nguồn cho board."
+      },
+      {
+        "name": "Máy tính có STM32CubeIDE",
+        "quantity": 1
+      },
+      {
+        "name": "LED người dùng tích hợp trên Nucleo",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "w9UnrHldmX0",
+      "channel": "ControllersTech",
+      "thumbnail": "https://i.ytimg.com/vi/w9UnrHldmX0/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=w9UnrHldmX0"
+    }
   },
   {
     "slug": "pico-w-micropython",
@@ -173,7 +786,33 @@
     "readTime": 25,
     "query": "Raspberry Pi Pico W MicroPython WiFi hướng dẫn Thonny",
     "excerpt": "Cài MicroPython cho Pico W, kết nối WiFi và gửi request HTTP đầu tiên.",
-    "content": "MỤC TIÊU\nKết nối Pico W vào WiFi và chạy mã MicroPython bằng Thonny.\n\nCHUẨN BỊ\nPico W, cáp micro-USB, phần mềm Thonny.\n\nCÁC BƯỚC CHÍNH\n1. Giữ nút BOOTSEL khi cắm USB và nạp firmware MicroPython cho Pico W.\n2. Mở Thonny, chọn trình thông dịch MicroPython (Raspberry Pi Pico).\n3. Dùng network.WLAN để kết nối WiFi.\n4. Gọi một API HTTP đơn giản và in kết quả.\n\nLỖI THƯỜNG GẶP\nKhông kết nối WiFi: đảm bảo mạng 2.4 GHz và nạp đúng firmware bản Pico W.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nKết nối Pico W vào WiFi và chạy mã MicroPython bằng Thonny.\n\nCHUẨN BỊ\nPico W, cáp micro-USB, phần mềm Thonny.\n\nCÁC BƯỚC CHÍNH\n1. Giữ nút BOOTSEL khi cắm USB và nạp firmware MicroPython cho Pico W.\n2. Mở Thonny, chọn trình thông dịch MicroPython (Raspberry Pi Pico).\n3. Dùng network.WLAN để kết nối WiFi.\n4. Gọi một API HTTP đơn giản và in kết quả.\n\nLỖI THƯỜNG GẶP\nKhông kết nối WiFi: đảm bảo mạng 2.4 GHz và nạp đúng firmware bản Pico W.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Raspberry Pi Pico W",
+        "quantity": 1,
+        "sku": "MQTT-PICO-W"
+      },
+      {
+        "name": "Cáp micro-USB truyền dữ liệu",
+        "quantity": 1,
+        "sku": "MQTT-CABLE-MICROUSB-1M"
+      },
+      {
+        "name": "Máy tính có Thonny và firmware MicroPython cho Pico W",
+        "quantity": 1
+      },
+      {
+        "name": "Mạng Wi-Fi 2,4 GHz",
+        "quantity": 1
+      }
+    ],
+    "video": {
+      "videoId": "TusJYxhISSY",
+      "channel": "Lori Pfahler",
+      "thumbnail": "https://i.ytimg.com/vi/TusJYxhISSY/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=TusJYxhISSY"
+    }
   },
   {
     "slug": "mqtt-basics-mosquitto",
@@ -184,6 +823,29 @@
     "readTime": 25,
     "query": "MQTT là gì hướng dẫn cài Mosquitto broker publish subscribe",
     "excerpt": "Hiểu broker, topic, publish và subscribe, cài Mosquitto và thử trên máy tính.",
-    "content": "MỤC TIÊU\nChạy được broker Mosquitto và trao đổi tin nhắn bằng dòng lệnh.\n\nCHUẨN BỊ\nMáy tính cài Mosquitto (hoặc Docker), công cụ mosquitto_pub/mosquitto_sub hoặc MQTT Explorer.\n\nCÁC BƯỚC CHÍNH\n1. Cài Mosquitto và chạy broker.\n2. Mở một cửa sổ chạy mosquitto_sub -t demo/test.\n3. Mở cửa sổ khác chạy mosquitto_pub -t demo/test -m xinchao.\n4. Tìm hiểu QoS 0/1/2 và retained message.\n\nLỖI THƯỜNG GẶP\nBroker mặc định chỉ nghe localhost từ Mosquitto 2.x; muốn truy cập từ thiết bị khác phải cấu hình listener và xác thực.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn."
+    "content": "MỤC TIÊU\nChạy được broker Mosquitto và trao đổi tin nhắn bằng dòng lệnh.\n\nCHUẨN BỊ\nMáy tính cài Mosquitto (hoặc Docker), công cụ mosquitto_pub/mosquitto_sub hoặc MQTT Explorer.\n\nCÁC BƯỚC CHÍNH\n1. Cài Mosquitto và chạy broker.\n2. Mở một cửa sổ chạy mosquitto_sub -t demo/test.\n3. Mở cửa sổ khác chạy mosquitto_pub -t demo/test -m xinchao.\n4. Tìm hiểu QoS 0/1/2 và retained message.\n\nLỖI THƯỜNG GẶP\nBroker mặc định chỉ nghe localhost từ Mosquitto 2.x; muốn truy cập từ thiết bị khác phải cấu hình listener và xác thực.\n\nHãy xem video bên trên để làm theo từng bước, sau đó thử thay đổi thông số để hiểu rõ hơn.",
+    "materials": [
+      {
+        "name": "Máy tính chạy Mosquitto hoặc Docker",
+        "quantity": 1
+      },
+      {
+        "name": "mosquitto_pub và mosquitto_sub",
+        "quantity": 1,
+        "note": "Có thể dùng MQTT Explorer cho phần thử broker."
+      },
+      {
+        "name": "ESP32 DevKit V1 và cáp USB",
+        "quantity": 1,
+        "sku": "MQTT-ESP32-DEVKIT-V1",
+        "note": "Tùy chọn cho bài tiếp theo với thiết bị thật."
+      }
+    ],
+    "video": {
+      "videoId": "2zzUIPHKtMk",
+      "channel": "IoT Frontier",
+      "thumbnail": "https://i.ytimg.com/vi/2zzUIPHKtMk/hqdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=2zzUIPHKtMk"
+    }
   }
 ]

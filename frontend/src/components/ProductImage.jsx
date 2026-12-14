@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { emojiOf, categoryOf } from '../utils/format.js';
 import { safeHttpUrl } from '../utils/sanitize.js';
+import { catalogPhoto } from '../data/catalogImages.js';
 
-// Uses the product's image when it loads, otherwise falls back to a category-tinted placeholder.
 export default function ProductImage({ product, size = 'md' }) {
   const safeSrc = safeHttpUrl(product.imageUrl);
+  const photo = catalogPhoto(product);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => setFailed(false), [safeSrc]);
@@ -20,7 +21,11 @@ export default function ProductImage({ product, size = 'md' }) {
       />
     );
   }
-  return (
+  return photo ? (
+    <div className={`pimg pimg-${size} pimg-catalog`} role="img" aria-label={`Ảnh minh họa ${product.name}`}>
+      <span style={photo} aria-hidden="true" />
+    </div>
+  ) : (
     <div className={`pimg pimg-${size} cat-${categoryOf(product)}`} role="img" aria-label={product.name}>
       <span>{emojiOf(product)}</span>
     </div>

@@ -14,7 +14,17 @@ async function main() {
       difficulty: 'Beginner',
       readTime: 8,
       isPublished: true,
-      authorName: 'mQTT Team',
+      videoUrl: 'https://www.youtube.com/watch?v=Yh9PsNiD99c',
+      imageUrl: 'https://i.ytimg.com/vi/Yh9PsNiD99c/hqdefault.jpg',
+      authorName: 'Technifyi',
+      materials: [
+        { name: 'ESP32 DevKit V1', quantity: 1, sku: 'MQTT-ESP32-DEVKIT-V1' },
+        { name: 'Cáp micro-USB truyền dữ liệu và cấp nguồn', quantity: 1, sku: 'MQTT-CABLE-MICROUSB-1M' },
+        { name: 'Breadboard', quantity: 1, sku: 'MQTT-BREADBOARD-830' },
+        { name: 'Dây jumper', quantity: 2, sku: 'MQTT-JUMPER-3X40' },
+        { name: 'LED và điện trở 220 Ω', quantity: 1, sku: 'MQTT-LED-RESISTOR-KIT' },
+        { name: 'Máy tính có Arduino IDE', quantity: 1 },
+      ],
     },
   });
 }

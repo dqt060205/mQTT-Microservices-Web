@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAddToCart } from '../context/CartContext.jsx';
 
-export default function AddToCartButton({ productId, quantity = 1, disabled, className = 'btn btn-yellow', children = 'Add to Cart' }) {
+export default function AddToCartButton({ productId, quantity = 1, disabled, className = 'btn btn-yellow', children = 'Thêm vào giỏ', onError }) {
   const addToCart = useAddToCart();
   const [state, setState] = useState('idle');
 
@@ -14,13 +14,14 @@ export default function AddToCartButton({ productId, quantity = 1, disabled, cla
       if (added) setTimeout(() => setState('idle'), 1500);
     } catch (err) {
       setState('idle');
-      alert(err.message);
+      if (onError) onError(err);
+      else alert(err.message);
     }
   };
 
   return (
     <button className={className} onClick={onClick} disabled={disabled || state === 'busy'}>
-      {state === 'added' ? 'Added ✓' : state === 'busy' ? 'Adding…' : children}
+      {state === 'added' ? 'Đã thêm ✓' : state === 'busy' ? 'Đang thêm…' : children}
     </button>
   );
 }

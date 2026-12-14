@@ -1,4 +1,5 @@
 const { AppError } = require('../lib/errors');
+const { createInventoryService } = require('./inventory.service');
 
 const productInclude = {
   category: {
@@ -13,9 +14,9 @@ const productInclude = {
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function createProductService({ prisma }) {
-  async function listProducts(filters) {
-    const { page, limit, search, category, minPrice, maxPrice, inStock, sortBy, sortOrder } = filters;
-    const where = {};
+  async function listProducts(filters, admin = false) {
+    const { page, limit, search, category, minPrice, maxPrice, inStock, stockStatus, sortBy, sortOrder } = filters;
+    const where = admin ? {} : { isActive: true };
 
     if (search) {
       where.OR = [
@@ -43,11 +44,15 @@ function createProductService({ prisma }) {
       where.stock = inStock ? { gt: 0 } : 0;
     }
 
+    if (stockStatus === 'out') where.stock = 0;
+    if (stockStatus === 'low') where.stock = { gt: 0, lte: prisma.product.fields.lowStockThreshold };
+    if (stockStatus === 'available') where.stock = { gt: prisma.product.fields.lowStockThreshold };
+
     const [products, total] = await prisma.$transaction([
       prisma.product.findMany({
         where,
         include: productInclude,
-        orderBy: { [sortBy]: sortOrder },
+        orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
@@ -55,7 +60,7 @@ function createProductService({ prisma }) {
     ]);
 
     return {
-      items: products,
+      items: await withRatings(products),
       pagination: {
         page,
         limit,
@@ -65,9 +70,9 @@ function createProductService({ prisma }) {
     };
   }
 
-  async function getProductById(id) {
-    const product = await prisma.product.findUnique({
-      where: { id },
+  async function getProductById(id, admin = false) {
+    const product = await prisma.product.findFirst({
+      where: { id, ...(admin ? {} : { isActive: true }) },
       include: productInclude,
     });
 
@@ -75,17 +80,22 @@ function createProductService({ prisma }) {
       throw new AppError(404, 'Product was not found');
     }
 
-    return product;
+    return (await withRatings([product]))[0];
   }
 
-  async function createProduct(input) {
+  async function createProduct(input, actorId) {
     if (input.categoryId) {
       const exists = await prisma.category.findUnique({ where: { id: input.categoryId } });
       if (!exists) throw new AppError(400, 'Selected category does not exist');
     }
 
     return prisma.product.create({
-      data: input,
+      data: {
+        ...input,
+        ...(input.stock > 0 ? { inventoryTransactions: {
+          create: { before: 0, delta: input.stock, after: input.stock, reason: 'INITIAL_STOCK', actorId },
+        } } : {}),
+      },
       include: productInclude,
     });
   }
@@ -99,6 +109,7 @@ function createProductService({ prisma }) {
       if (!exists) throw new AppError(400, 'Selected category does not exist');
     }
 
+    if (!Object.keys(input).length) throw new AppError(400, 'At least one product field is required');
     return prisma.product.update({
       where: { id },
       data: input,
@@ -110,53 +121,38 @@ function createProductService({ prisma }) {
     const existing = await prisma.product.findUnique({ where: { id } });
     if (!existing) throw new AppError(404, 'Product was not found');
 
-    await prisma.product.delete({ where: { id } });
+    await prisma.product.update({ where: { id }, data: { isActive: false } });
   }
 
-  // Same product twice in one request is treated as one line with the summed quantity
-  function mergeLines(items) {
-    const byId = new Map();
-    for (const { productId, quantity } of items) {
-      byId.set(productId, (byId.get(productId) ?? 0) + quantity);
-    }
-    return [...byId.entries()].map(([productId, quantity]) => ({ productId, quantity }));
-  }
-
-  async function reserveStock(items) {
-    const lines = mergeLines(items);
-    // Interactive transaction: any short line throws and rolls back the whole reservation
-    await prisma.$transaction(async (tx) => {
-      for (const { productId, quantity } of lines) {
-        // Conditional decrement: never goes below zero, even with concurrent orders
-        const { count } = await tx.product.updateMany({
-          where: { id: productId, stock: { gte: quantity } },
-          data: { stock: { decrement: quantity } },
-        });
-        if (count === 0) {
-          const product = await tx.product.findUnique({ where: { id: productId } });
-          if (!product) throw new AppError(404, `Product ${productId} was not found`);
-          throw new AppError(409, `Not enough stock for "${product.name}"`);
-        }
-      }
+  async function withRatings(products) {
+    if (!products.length) return products;
+    const ratings = await prisma.review.groupBy({
+      by: ['productId'],
+      where: { productId: { in: products.map(({ id }) => id) }, status: 'VISIBLE' },
+      _avg: { rating: true },
+      _count: { rating: true },
     });
+    const byId = new Map(ratings.map((entry) => [entry.productId, entry]));
+    return products.map((product) => ({
+      ...product,
+      rating: byId.get(product.id)?._avg.rating ?? null,
+      reviewCount: byId.get(product.id)?._count.rating ?? 0,
+    }));
   }
 
-  async function releaseStock(items) {
-    const lines = mergeLines(items);
-    await prisma.$transaction(async (tx) => {
-      for (const { productId, quantity } of lines) {
-        // A product deleted in the meantime is simply skipped
-        await tx.product.updateMany({
-          where: { id: productId },
-          data: { stock: { increment: quantity } },
-        });
-      }
-    });
+  async function inventorySummary() {
+    const isActive = true;
+    const [totalProducts, lowStock, outOfStock] = await prisma.$transaction([
+      prisma.product.count({ where: { isActive } }),
+      prisma.product.count({ where: { isActive, stock: { gt: 0, lte: prisma.product.fields.lowStockThreshold } } }),
+      prisma.product.count({ where: { isActive, stock: 0 } }),
+    ]);
+    return { totalProducts, lowStock, outOfStock };
   }
 
   return {
-    reserveStock,
-    releaseStock,
+    ...createInventoryService(prisma),
+    inventorySummary,
     listProducts,
     getProductById,
     createProduct,

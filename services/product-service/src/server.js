@@ -8,11 +8,18 @@ if (!env.jwtSecret) {
 const prisma = require('./lib/prisma');
 const { createProductService } = require('./services/product.service');
 const { createCategoryService } = require('./services/category.service');
+const { createReviewService } = require('./services/review.service');
 const { createApp } = require('./app');
 
 const productService = createProductService({ prisma });
 const categoryService = createCategoryService({ prisma });
-const app = createApp({ productService, categoryService });
+const reviewService = createReviewService({
+  prisma,
+  orderUrl: process.env.ORDER_SERVICE_URL || 'http://localhost:3004',
+  userUrl: process.env.USER_SERVICE_URL || 'http://localhost:3001',
+  internalApiKey: env.internalApiKey,
+});
+const app = createApp({ productService, categoryService, reviewService });
 
 const server = app.listen(env.port, () => {
   console.log(`product-service listening on :${env.port}`);

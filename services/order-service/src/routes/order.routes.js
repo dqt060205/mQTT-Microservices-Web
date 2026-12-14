@@ -10,8 +10,10 @@ function createOrderRouter(orderService) {
   router.post('/', ctrl.create);
   router.get('/', ctrl.list);
   router.get('/all', requireAdmin, ctrl.listAll); // before /:id
+  router.get('/report', requireAdmin, ctrl.report);
   router.get('/:id', ctrl.getOne);
   router.patch('/:id/cancel', ctrl.cancel);
+  router.patch('/:id/reject', requireAdmin, ctrl.reject);
   router.patch('/:id/status', requireAdmin, ctrl.updateStatus);
 
   return router;

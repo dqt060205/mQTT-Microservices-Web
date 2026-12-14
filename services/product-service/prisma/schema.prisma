@@ -29,7 +29,11 @@ model Product {
   stock       Int       @default(0)
   imageUrl    String?   @map("image_url") @db.VarChar(2048)
   categoryId  String?   @map("category_id") @db.Uuid
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  isActive    Boolean   @default(true) @map("is_active")
+  lowStockThreshold Int @default(10) @map("low_stock_threshold")
+  inventoryTransactions InventoryTransaction[]
+  reviews     Review[]
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
@@ -37,4 +41,70 @@ model Product {
   @@index([price])
   @@index([createdAt])
   @@map("products")
+}
+
+enum ReservationStatus {
+  HELD
+  CONFIRMED
+  RELEASED
+}
+
+model InventoryReservation {
+  orderId String @id
+  status ReservationStatus
+  items Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InventoryTransaction {
+  id String @id @default(uuid())
+  productId String @db.Uuid
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  before Int
+  delta Int
+  after Int
+  reason String
+  actorId String?
+  orderId String?
+  createdAt DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([orderId])
+}
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+  DELETED
+}
+
+model Review {
+  id String @id @default(uuid()) @db.Uuid
+  productId String @db.Uuid
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  userId String @db.Uuid
+  displayName String @db.VarChar(120)
+  rating Int
+  content String @db.VarChar(2000)
+  status ReviewStatus @default(VISIBLE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  moderationLog ReviewModerationLog[]
+
+  @@unique([productId, userId])
+  @@index([productId, status, createdAt])
+  @@index([rating, createdAt])
+}
+
+model ReviewModerationLog {
+  id String @id @default(uuid())
+  reviewId String @db.Uuid
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Restrict)
+  adminId String @db.Uuid
+  action ReviewStatus
+  reason String @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  @@index([reviewId, createdAt])
 }

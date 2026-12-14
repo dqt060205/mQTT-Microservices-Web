@@ -25,7 +25,8 @@
 .tut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .tut-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; color: inherit; display: flex; flex-direction: column; box-shadow: var(--shadow); transition: transform .15s, box-shadow .15s; }
 .tut-card:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow-hover); color: inherit; }
-.tut-card img, .tut-noimg { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+.tut-card img, .tut-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #e2e8f0; display: block; }
+.tut-cover { border-radius: 10px; }
 .tut-body { padding: 12px 14px 16px; }
 .tut-body h3 { margin: 0 0 6px; font-size: 15px; }
 .tut-body p { margin: 0 0 8px; color: var(--muted); }
@@ -37,3 +38,13 @@
 .tut-lead { font-size: 16px; }
 .tut-content { white-space: pre-wrap; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; line-height: 1.65; box-shadow: var(--shadow); }
 .tut-product { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; box-shadow: var(--shadow); }
+.tut-product + .tut-content { margin-top: 16px; }
+.tut-product h2 { margin: 0 0 10px; font-size: 18px; }
+.tut-materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px 16px; list-style: none; margin: 0; padding: 0; }
+.tut-materials li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; }
+.tut-materials small { display: block; color: var(--muted); }
+.tut-quantity { font-variant-numeric: tabular-nums; color: var(--muted); flex: none; }
+.yt-preview { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; cursor: pointer; color: #fff; background: #0f172a; }
+.yt-preview img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.yt-preview span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 8px; background: #0f172aeb; font: inherit; font-weight: 700; white-space: nowrap; }
+.yt-preview:focus-visible { outline: 3px solid #ffca2c; outline-offset: -4px; }

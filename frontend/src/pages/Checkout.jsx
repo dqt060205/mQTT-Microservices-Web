@@ -1,82 +1,80 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
 import ProductImage from '../components/ProductImage.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { formatPrice } from '../utils/format.js';
 
 export default function Checkout() {
-  const { user } = useAuth();
-  const { items, count, subtotal, refresh } = useCart();
+  const { items, count, subtotal, refresh, cartError } = useCart();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ shippingName: user?.name || '', shippingPhone: '', shippingAddress: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const inFlight = useRef(false);
+  const cartVersion = JSON.stringify(items.map(({ id, quantity, updatedAt }) => [id, quantity, updatedAt]));
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  if (cartError) return <p className="state error" role="alert">{cartError} <Link to="/cart">Về giỏ hàng</Link></p>;
 
   if (items.length === 0) {
     return (
       <div className="panel center">
-        <h1>Nothing to check out</h1>
-        <Link to="/" className="btn btn-yellow">Continue shopping</Link>
+        <h1>Giỏ hàng chưa có sản phẩm</h1>
+        <Link to="/" className="btn btn-yellow">Tiếp tục mua sắm</Link>
       </div>
     );
   }
 
   const placeOrder = async (e) => {
     e.preventDefault();
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSubmitting(true);
     setError('');
     try {
-      const order = await api.createOrder(form);
+      const saved = JSON.parse(sessionStorage.getItem('mqtt_checkout') ?? 'null');
+      const key = saved?.cartVersion === cartVersion ? saved.key : crypto.randomUUID();
+      sessionStorage.setItem('mqtt_checkout', JSON.stringify({ cartVersion, key }));
+      const order = await api.createOrder({}, key);
+      if (order.status === 'PAYMENT_FAILED' || order.status === 'REJECTED' || order.status === 'CANCELLED') {
+        sessionStorage.removeItem('mqtt_checkout');
+      }
       await refresh();
       navigate('/orders', { state: { placed: order }, replace: true });
     } catch (err) {
+      if (err.status === 400 || err.status === 409) sessionStorage.removeItem('mqtt_checkout');
       setError(err.message);
       setSubmitting(false);
+    } finally {
+      inFlight.current = false;
     }
   };
 
   return (
     <form className="cart-layout" onSubmit={placeOrder}>
       <section className="panel">
-        <h1>Checkout</h1>
+        <h1>Đặt hàng</h1>
 
-        <h2>1. Shipping address</h2>
-        <label className="field">Full name
-          <input value={form.shippingName} onChange={set('shippingName')} required maxLength={100} autoComplete="name" />
-        </label>
-        <label className="field">Phone number
-          <input value={form.shippingPhone} onChange={set('shippingPhone')} required minLength={8} maxLength={20} inputMode="tel" autoComplete="tel" />
-        </label>
-        <label className="field">Address
-          <input value={form.shippingAddress} onChange={set('shippingAddress')} required minLength={5} maxLength={255} autoComplete="street-address" />
-        </label>
+        <h2>Thanh toán và giao hàng mô phỏng</h2>
+        <p>Số tiền và trạng thái giao hàng chỉ dùng để minh họa quy trình đặt hàng.</p>
 
-        <h2>2. Payment</h2>
-        <p>Demo payment: the order is charged by a simulated payment service.</p>
-
-        <h2>3. Review items</h2>
+        <h2>Sản phẩm trong đơn</h2>
         {items.map(({ id, quantity, product }) => (
           <div key={id} className="cart-row">
             <ProductImage product={product} size="sm" />
-            <div className="cart-info"><h3>{product.name}</h3><p>Qty: {quantity}</p></div>
+            <div className="cart-info"><h3>{product.name}</h3><p>Số lượng: {quantity}</p></div>
             <p className="price">{formatPrice(product.price * quantity)}</p>
           </div>
         ))}
       </section>
 
       <aside className="panel buybox">
-        <button className="btn btn-yellow btn-block" disabled={submitting}>
-          {submitting ? 'Placing order…' : 'Place your order'}
+        <button className="btn btn-yellow btn-block" disabled={submitting || items.some(({ product, quantity }) => product.stock < quantity)}>
+          {submitting ? 'Đang đặt hàng…' : 'Đặt hàng'}
         </button>
         {error && <p className="state error">{error}</p>}
-        <h3>Order summary</h3>
-        <p className="sum-row"><span>Items ({count}):</span><span>{formatPrice(subtotal)}</span></p>
-        <p className="sum-row"><span>Shipping:</span><span>Free</span></p>
-        <p className="sum-row total"><span>Order total:</span><span>{formatPrice(subtotal)}</span></p>
+        <h3>Tóm tắt đơn hàng</h3>
+        <p className="sum-row"><span>Sản phẩm ({count}):</span><span>{formatPrice(subtotal)}</span></p>
+        <p className="sum-row total"><span>Tổng tiền:</span><span>{formatPrice(subtotal)}</span></p>
       </aside>
     </form>
   );

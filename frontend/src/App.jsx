@@ -10,21 +10,27 @@ import Tutorials from './pages/Tutorials.jsx';
 import TutorialDetail from './pages/TutorialDetail.jsx';
 import AdminProducts from './pages/AdminProducts.jsx';
 import AdminProductForm from './components/AdminProductForm.jsx';
+import AdminLayout from './pages/AdminLayout.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
+import AdminCategories from './pages/AdminCategories.jsx';
+import AdminInventory from './pages/AdminInventory.jsx';
+import AdminOrders from './pages/AdminOrders.jsx';
+import AdminReviews from './pages/AdminReviews.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <p className="state">Loading…</p>;
+  if (loading) return <p className="state">Đang tải…</p>;
   return user ? children : <Navigate to="/login" state={{ from: location.pathname }} replace />;
 }
 
 function RequireAdmin({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <p className="state">Loading…</p>;
+  if (loading) return <p className="state">Đang tải…</p>;
   if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
-  return user.role === 'admin' ? children : <p className="state">Administrator permission is required.</p>;
+  return user.role === 'admin' ? children : <p className="state">Bạn cần quyền quản trị để mở trang này.</p>;
 }
 
 export default function App() {
@@ -41,20 +47,30 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
           <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
-          <Route path="/admin/products" element={<RequireAdmin><AdminProducts /></RequireAdmin>} />
-          <Route path="/admin/products/new" element={<RequireAdmin><AdminProductForm /></RequireAdmin>} />
-          <Route path="/admin/products/:id/edit" element={<RequireAdmin><AdminProductForm /></RequireAdmin>} />
-          <Route path="*" element={<p className="state">Page not found.</p>} />
+          <Route path="/orders/:id" element={<RequireAuth><Orders /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="products/new" element={<AdminProductForm />} />
+            <Route path="products/:id/edit" element={<AdminProductForm />} />
+            <Route path="categories" element={<AdminCategories />} />
+            <Route path="inventory" element={<AdminProducts key="inventory" inventory />} />
+            <Route path="inventory/:id" element={<AdminInventory />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="orders/:id" element={<AdminOrders />} />
+            <Route path="reviews" element={<AdminReviews />} />
+          </Route>
+          <Route path="*" element={<p className="state">Không tìm thấy trang.</p>} />
         </Routes>
       </main>
       <footer className="footer">
         <div className="footer-inner">
-          <span><b>mQTT.iot</b> — IoT boards, sensors and step-by-step tutorials</span>
+          <span><b>mQTT.iot</b> — Bo mạch IoT, cảm biến và hướng dẫn thực hành</span>
           <nav className="footer-nav">
-            <Link to="/">Products</Link>
+            <Link to="/">Sản phẩm</Link>
             <Link to="/tutorials">Hướng dẫn</Link>
-            <Link to="/orders">Orders</Link>
-            <Link to="/cart">Cart</Link>
+            <Link to="/orders">Đơn hàng</Link>
+            <Link to="/cart">Giỏ hàng</Link>
           </nav>
         </div>
       </footer>
