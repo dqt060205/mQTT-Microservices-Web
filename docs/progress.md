@@ -17,6 +17,12 @@ Cập nhật theo phiên ngày 14/12/2026. Dùng file này làm điểm vào sau
 - Đã kiểm chứng 9 migration trên sáu database bằng kết nối pooled, 103 bài kiểm thử và `docker compose config --quiet`. Gateway báo sáu service sẵn sàng, chặn query quá giới hạn và cho phép CORS từ Firebase. Gọi thẳng API nghiệp vụ của sáu service đều trả 403. Đã nhập 51 SKU và 17 hướng dẫn có ảnh, video và vật tư.
 - Chromium kiểm tra cuộn tới cuối catalog, ảnh linh kiện, mở URL hướng dẫn trực tiếp, nhúng iframe YouTube và đăng nhập quản trị. Smoke test online đọc được Order và Payment, thêm một món qua luồng Cart → Product rồi dọn lại giỏ thử. Việc phát hết video và tạo đơn hàng trên dữ liệu online chưa được kiểm tra. Khi cập nhật, theo [hướng dẫn triển khai thủ công](deploy-online.md).
 
+## Chuyển Render sang Docker
+
+- Render đã build và chạy cả bảy Web Service bằng Docker, giữ service ID, URL, gói Free, nhóm biến môi trường và nhánh Neon cũ. Các bản deploy là Tutorial `9acaa27`, năm service nghiệp vụ còn lại `0dd76bf` và Gateway `897c6ac`. Mỗi lần chuyển đều xem trước Blueprint và chỉ duyệt cập nhật runtime hoặc context trên service hiện có. Auto Deploy và Auto Sync vẫn tắt.
+- Đã chạy lại 103 bài kiểm thử, `docker compose config --quiet` và build đủ bảy image backend trên máy local. Lượt build song song ban đầu gặp timeout npm, còn các lượt build lại tuần tự thành công. Cấu hình Compose sau khi phân giải giống bản cũ ngoài mục build. Thay đổi tập trung vào Dockerfile, build context và lệnh khởi động. Render tự build image từ Git. [Cấu hình deploy](deploy-online.md)
+- Sau khi Gateway lên Docker, cả sáu service nghiệp vụ trả 200 ở `/health` và 403 khi gọi thẳng API. Chromium từ site Firebase xác nhận CORS, catalog 51 linh kiện, cuộn hết danh sách, iframe YouTube, giới hạn query và đăng nhập quản trị. Kiểm tra REST trực tuyến đọc được đơn và thanh toán, thêm món qua Cart → Product rồi dọn món thử khỏi giỏ.
+
 ## Mốc theo giai đoạn
 
 | Mốc | Trạng thái | File hoặc nhóm chức năng chính |

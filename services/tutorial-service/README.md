@@ -59,7 +59,7 @@ npm test
 
 ## Docker
 
-Build context phải là thư mục service: `docker build -t mqtt-tutorial-service services/tutorial-service`.
+Từ thư mục gốc repo, chạy `docker build -f services/tutorial-service/Dockerfile -t mqtt-tutorial-service .`.
 
 ## TODO
 

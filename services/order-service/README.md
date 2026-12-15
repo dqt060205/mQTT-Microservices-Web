@@ -105,7 +105,9 @@ Snippet for the root `compose.yaml`:
       - order_db_data:/var/lib/postgresql/data
 
   order-service:
-    build: ./services/order-service
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
     environment:
       PORT: 3004
       DATABASE_URL: postgresql://postgres:postgres@order-db:5432/order_db?schema=public

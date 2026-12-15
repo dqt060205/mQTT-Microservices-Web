@@ -75,7 +75,9 @@ Image chạy `prisma migrate deploy` khi khởi động. Hãy commit thư mục 
       - cart_db_data:/var/lib/postgresql/data
 
   cart-service:
-    build: ./services/cart-service
+    build:
+      context: .
+      dockerfile: services/cart-service/Dockerfile
     environment:
       PORT: 3003
       DATABASE_URL: postgresql://postgres:postgres@cart-db:5432/cart_db?schema=public
