@@ -130,14 +130,15 @@ services:
 
   - type: web
     name: mqtt-linhkien-btl-tutorial
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd services/tutorial-service && npm ci --omit=dev && npm run prisma:generate
-    startCommand: node infrastructure/render/start-service.mjs tutorial
+    dockerfilePath: ./services/tutorial-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node /app/infrastructure/render/start-service.mjs tutorial
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL

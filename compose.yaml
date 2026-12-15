@@ -41,7 +41,9 @@ services:
 
   user-service:
     <<: *service
-    build: ./services/user-service
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
     environment:
       NODE_ENV: production
       PORT: "3001"
@@ -60,7 +62,9 @@ services:
 
   product-service:
     <<: *service
-    build: ./services/product-service
+    build:
+      context: .
+      dockerfile: services/product-service/Dockerfile
     environment:
       NODE_ENV: production
       PORT: "3002"
@@ -81,7 +85,9 @@ services:
 
   cart-service:
     <<: *service
-    build: ./services/cart-service
+    build:
+      context: .
+      dockerfile: services/cart-service/Dockerfile
     environment:
       NODE_ENV: production
       PORT: "3003"
@@ -102,7 +108,9 @@ services:
 
   order-service:
     <<: *service
-    build: ./services/order-service
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
     environment:
       NODE_ENV: production
       PORT: "3004"
@@ -125,7 +133,9 @@ services:
 
   payment-service:
     <<: *service
-    build: ./services/payment-service
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
     environment:
       NODE_ENV: production
       PORT: "3005"
@@ -150,7 +160,9 @@ services:
 
   tutorial-service:
     <<: *service
-    build: ./services/tutorial-service
+    build:
+      context: .
+      dockerfile: services/tutorial-service/Dockerfile
     environment:
       NODE_ENV: production
       PORT: "3006"
