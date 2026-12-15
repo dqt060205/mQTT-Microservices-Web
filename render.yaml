@@ -20,14 +20,15 @@ envVarGroups:
 services:
   - type: web
     name: mqtt-linhkien-btl-user
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd services/user-service && npm ci --omit=dev && npm run prisma:generate
-    startCommand: node infrastructure/render/start-service.mjs user
+    dockerfilePath: ./services/user-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node /app/infrastructure/render/start-service.mjs user
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL
@@ -35,14 +36,15 @@ services:
 
   - type: web
     name: mqtt-linhkien-btl-product
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd services/product-service && npm ci --omit=dev && npm run prisma:generate
-    startCommand: node infrastructure/render/start-service.mjs product
+    dockerfilePath: ./services/product-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node /app/infrastructure/render/start-service.mjs product
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL
@@ -60,14 +62,15 @@ services:
 
   - type: web
     name: mqtt-linhkien-btl-cart
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd services/cart-service && npm ci --omit=dev && npm run prisma:generate
-    startCommand: node infrastructure/render/start-service.mjs cart
+    dockerfilePath: ./services/cart-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node /app/infrastructure/render/start-service.mjs cart
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL
@@ -80,14 +83,15 @@ services:
 
   - type: web
     name: mqtt-linhkien-btl-order
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd services/order-service && npm ci --omit=dev && npm run prisma:generate
-    startCommand: node infrastructure/render/start-service.mjs order
+    dockerfilePath: ./services/order-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node /app/infrastructure/render/start-service.mjs order
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL
@@ -110,14 +114,15 @@ services:
 
   - type: web
     name: mqtt-linhkien-btl-payment
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd services/payment-service && npm ci --omit=dev && npm run prisma:generate
-    startCommand: node infrastructure/render/start-service.mjs payment
+    dockerfilePath: ./services/payment-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node /app/infrastructure/render/start-service.mjs payment
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL
