@@ -36,6 +36,8 @@ flowchart LR
 
 Compose dùng một PostgreSQL 16 instance với sáu database và role theo service. FK nằm trong database của service sở hữu. ID tham chiếu service khác được giải quyết bằng REST. Mạng `edge` nối frontend và Gateway, mạng `backend` nối Gateway, service và PostgreSQL. Cấu hình dev mở web ở `8081`, Gateway ở `127.0.0.1:8080` và PostgreSQL ở `127.0.0.1:15432`. Các endpoint `/internal` dùng xác thực nội bộ, đặt ngoài nhóm route công khai. [Compose](../compose.yaml) · [Override](../compose.override.yaml) · [Khởi tạo DB](../infrastructure/docker/postgres/init-databases.sh)
 
+Môi trường demo online dùng Firebase Hosting cho SPA, bảy Render Web Service Free cho backend và sáu database PostgreSQL với role riêng trên một nhánh Neon. Các lời gọi giữa service đi qua HTTPS và phải có khóa xác thực của lớp triển khai. Gateway là điểm vào cho frontend, còn mỗi service xác thực JWT và quyền đối với dữ liệu của mình. [Triển khai online](deploy-online.md)
+
 ## Luồng người dùng và quản trị
 
 | Luồng | Hành vi và nơi đọc nguồn |

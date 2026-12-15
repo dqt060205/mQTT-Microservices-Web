@@ -13,6 +13,9 @@ Cập nhật theo phiên ngày 14/12/2026. Dùng file này làm điểm vào sau
 
 - Đã tạo dự án Firebase Hosting `mqtt-linhkien-btl-demo` và xác nhận site mặc định. Đã cài plugin Neon cho Codex, đăng nhập Neon CLI và xác nhận dự án, tổ chức, nhánh được chỉ định. Đã tạo sáu database và role riêng trên Neon, kiểm tra role có quyền migration ở database sở hữu và không kết nối chéo sáu database ứng dụng.
 - Người dùng chọn bảy Web Service Render Free, bỏ OTP và duyệt push nhánh `deploy/render-demo`. Cấu hình Blueprint, khóa giữa các service, giới hạn query của Gateway và rewrite SPA đã có trong [hướng dẫn triển khai](deploy-online.md). Chỉ stage thay đổi deployment. Giữ các chỉnh sửa localhost và catalog cũ trong working tree.
+- Bảy Web Service Render Free đang chạy commit `dcf983a559db2aecab2a754e220ae6ee0961ebf8` từ nhánh `deploy/render-demo`. Gateway ở `https://mqtt-linhkien-btl-gateway-dr99.onrender.com`, frontend ở `https://mqtt-linhkien-btl-demo.web.app`. Auto Deploy và Blueprint Auto Sync đều tắt. Neon MCP đăng nhập OAuth và đã đọc danh sách database đúng nhánh. Tổ chức Neon dùng gói Free.
+- Đã kiểm chứng 9 migration trên sáu database bằng kết nối pooled, 103 bài kiểm thử và `docker compose config --quiet`. Gateway báo sáu service sẵn sàng, chặn query quá giới hạn và cho phép CORS từ Firebase. Gọi thẳng API nghiệp vụ của sáu service đều trả 403. Đã nhập 51 SKU và 17 hướng dẫn có ảnh, video và vật tư.
+- Chromium kiểm tra cuộn tới cuối catalog, ảnh linh kiện, mở URL hướng dẫn trực tiếp, nhúng iframe YouTube và đăng nhập quản trị. Smoke test online đọc được Order và Payment, thêm một món qua luồng Cart → Product rồi dọn lại giỏ thử. Việc phát hết video và tạo đơn hàng trên dữ liệu online chưa được kiểm tra. Khi cập nhật, theo [hướng dẫn triển khai thủ công](deploy-online.md).
 
 ## Mốc theo giai đoạn
 
