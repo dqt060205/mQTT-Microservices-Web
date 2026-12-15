@@ -16,10 +16,14 @@ export function createServiceProxy(serviceDef) {
     timeout: config.proxyTimeout,
     proxyTimeout: config.proxyTimeout,
     on: {
-      proxyReq: (proxyReq) => proxyReq.removeHeader('x-internal-key'),
+      proxyReq: (proxyReq) => {
+        proxyReq.removeHeader('x-internal-key');
+        proxyReq.removeHeader('x-service-key');
+        if (process.env.RENDER_SERVICE_KEY) proxyReq.setHeader('X-Service-Key', process.env.RENDER_SERVICE_KEY);
+      },
       error: (err, req, res) => {
         console.error(
-          `[Gateway Proxy Error] [${serviceDef.id}] ${req.method} ${req.originalUrl} -> ${serviceDef.url}: ${err.message}`
+          `[Gateway Proxy Error] [${serviceDef.id}] ${req.method} ${req.path}: ${err.code ?? err.name}`
         );
 
         if (!res.headersSent) {

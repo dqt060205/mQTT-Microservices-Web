@@ -78,3 +78,15 @@ export function blockPublicPaymentCreate(req, res, next) {
   }
   next();
 }
+export function limitQueryString(req, res, next) {
+  const start = req.originalUrl.indexOf('?');
+  if (start === -1) return next();
+
+  const query = req.originalUrl.slice(start + 1);
+  if (Buffer.byteLength(query) <= 2048 && query.split('&', 33).length <= 32) return next();
+
+  return res.status(400).json({
+    success: false,
+    error: { code: 'QUERY_LIMIT_EXCEEDED', message: 'Tham số truy vấn vượt quá giới hạn.' },
+  });
+}

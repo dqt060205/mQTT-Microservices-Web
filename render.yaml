@@ -1,0 +1,195 @@
+# Manual deploy for the online demo. The localhost Compose stack uses its own config.
+envVarGroups:
+  - name: mqtt-linhkien-btl-shared
+    envVars:
+      - key: NODE_VERSION
+        value: ">=22.22.0 <23"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      - key: RENDER_SERVICE_KEY
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://mqtt-linhkien-btl-demo.web.app,https://mqtt-linhkien-btl-demo.firebaseapp.com
+      - key: REQUEST_TIMEOUT_MS
+        value: "65000"
+
+services:
+  - type: web
+    name: mqtt-linhkien-btl-user
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd services/user-service && npm ci --omit=dev && npm run prisma:generate
+    startCommand: node infrastructure/render/start-service.mjs user
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: mqtt-linhkien-btl-product
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd services/product-service && npm ci --omit=dev && npm run prisma:generate
+    startCommand: node infrastructure/render/start-service.mjs product
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: ORDER_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-order
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: USER_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-user
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: mqtt-linhkien-btl-cart
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd services/cart-service && npm ci --omit=dev && npm run prisma:generate
+    startCommand: node infrastructure/render/start-service.mjs cart
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: PRODUCT_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-product
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: mqtt-linhkien-btl-order
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd services/order-service && npm ci --omit=dev && npm run prisma:generate
+    startCommand: node infrastructure/render/start-service.mjs order
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: CART_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-cart
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PRODUCT_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-product
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PAYMENT_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-payment
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: mqtt-linhkien-btl-payment
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd services/payment-service && npm ci --omit=dev && npm run prisma:generate
+    startCommand: node infrastructure/render/start-service.mjs payment
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: DATABASE_URL
+        sync: false
+      - key: ORDER_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-order
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+
+  - type: web
+    name: mqtt-linhkien-btl-tutorial
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd services/tutorial-service && npm ci --omit=dev && npm run prisma:generate
+    startCommand: node infrastructure/render/start-service.mjs tutorial
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: mqtt-linhkien-btl-gateway
+    runtime: node
+    plan: free
+    region: singapore
+    branch: deploy/render-demo
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    buildCommand: cd api-gateway && npm ci --omit=dev
+    startCommand: node api-gateway/src/server.js
+    envVars:
+      - fromGroup: mqtt-linhkien-btl-shared
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PROXY_TIMEOUT_MS
+        value: "75000"
+      - key: RATE_LIMIT_MAX
+        value: "250"
+      - key: AUTH_RATE_LIMIT_MAX
+        value: "20"
+      - key: USER_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-user
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PRODUCT_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-product
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CART_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-cart
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ORDER_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-order
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PAYMENT_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-payment
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: TUTORIAL_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-tutorial
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL

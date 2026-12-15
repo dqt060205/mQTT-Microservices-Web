@@ -32,6 +32,7 @@ describe('API Gateway Full Test Suite', () => {
                 receivedUrl: req.url,
                 receivedMethod: req.method,
                 receivedAuth: req.headers.authorization,
+                receivedServiceKey: req.headers['x-service-key'],
                 receivedIdempotency: req.headers['idempotency-key'],
                 receivedBody: body ? JSON.parse(body) : null,
               })
@@ -138,6 +139,23 @@ describe('API Gateway Full Test Suite', () => {
     const data2 = await res2.json();
     assert.equal(data2.service, 'product-service');
     assert.equal(data2.receivedUrl, '/api/categories');
+  });
+
+  test('Rejects an oversized query or too many parameters before proxying', async () => {
+    const queries = ['q=' + 'a'.repeat(2048), new URLSearchParams(Array.from({ length: 33 }, (_, i) => [`p${i}`, '1']))];
+    for (const query of queries) {
+      const response = await fetch(`${gatewayUrl}/api/products?${query}`);
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, 'QUERY_LIMIT_EXCEEDED');
+    }
+  });
+
+  test('Gateway discards a caller-supplied transport key', async () => {
+    const response = await fetch(`${gatewayUrl}/api/products`, {
+      headers: { 'X-Service-Key': 'caller-supplied-value' },
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).receivedServiceKey, process.env.RENDER_SERVICE_KEY || undefined);
   });
 
   test('Proxy forwards /api/cart to cart-service', async () => {

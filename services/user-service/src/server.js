@@ -19,7 +19,7 @@ function getPort() {
 }
 
 const port = getPort();
-const server = app.listen(port, () => {
+const server = app.listen(port, process.env.SERVICE_HOST, () => {
   console.log('User service running on port ' + port);
 });
 

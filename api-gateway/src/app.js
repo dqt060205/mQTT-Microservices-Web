@@ -5,7 +5,7 @@ import { config } from './config/env.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
 import { buildCorsMiddleware } from './middleware/cors.js';
 import { rateLimiter, authRateLimiter } from './middleware/rate-limiter.js';
-import { verifyCsrfOrigin, blockPublicPaymentCreate } from './middleware/security.js';
+import { verifyCsrfOrigin, blockPublicPaymentCreate, limitQueryString } from './middleware/security.js';
 import { notFoundHandler, errorHandler } from './middleware/error-handler.js';
 import { createServiceProxy } from './services/proxy.js';
 import gatewayRoutes from './routes/gateway.routes.js';
@@ -43,6 +43,7 @@ export function createApp() {
 
   // Giới hạn tần suất request chung (Rate Limiting)
   app.use(rateLimiter);
+  app.use(limitQueryString);
 
   // 1. Các endpoint quản trị & health check của API Gateway
   app.use('/', gatewayRoutes);

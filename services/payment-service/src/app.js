@@ -47,7 +47,13 @@ async function cancelThroughOrder(orderId, authorization) {
   let result;
   try {
     result = await fetch(`${base}/api/orders/${encodeURIComponent(orderId)}/cancel`, {
-      method: 'PATCH', headers: { authorization }, signal: AbortSignal.timeout(5000)
+      method: 'PATCH',
+      headers: {
+        authorization,
+        ...(process.env.RENDER_SERVICE_KEY ? { 'X-Service-Key': process.env.RENDER_SERVICE_KEY } : {}),
+      },
+      signal: AbortSignal.timeout(Number(process.env.REQUEST_TIMEOUT_MS) || 5000),
+      redirect: 'error',
     });
   } catch {
     throw new ApiError(503, 'ORDER_UNAVAILABLE', 'Order Service is temporarily unavailable.');

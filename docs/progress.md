@@ -9,6 +9,11 @@ Cập nhật theo phiên ngày 14/12/2026. Dùng file này làm điểm vào sau
 3. Chọn bước còn mở theo phạm vi người dùng giao. Thanh toán, hoàn tiền và giao hàng ở mức demo. Giữ REST, database theo service, stack hiện tại và giao diện User khi có thể. Việc đổi các quyết định đã thống nhất cần người dùng xác nhận.
 4. Khi ghi tiến độ mới, phân biệt **đã triển khai**, **đã kiểm chứng**, **chưa kiểm chứng** và **còn mở**. Không ghi giá trị thông tin xác thực, log chứa dữ liệu riêng tư hoặc nội dung nguy hại.
 
+## Deploy online ngày 15/12/2026
+
+- Đã tạo dự án Firebase Hosting `mqtt-linhkien-btl-demo` và xác nhận site mặc định. Đã cài plugin Neon cho Codex, đăng nhập Neon CLI và xác nhận dự án, tổ chức, nhánh được chỉ định. Đã tạo sáu database và role riêng trên Neon, kiểm tra role có quyền migration ở database sở hữu và không kết nối chéo sáu database ứng dụng.
+- Người dùng chọn bảy Web Service Render Free, bỏ OTP và duyệt push nhánh `deploy/render-demo`. Cấu hình Blueprint, khóa giữa các service, giới hạn query của Gateway và rewrite SPA đã có trong [hướng dẫn triển khai](deploy-online.md). Chỉ stage thay đổi deployment. Giữ các chỉnh sửa localhost và catalog cũ trong working tree.
+
 ## Mốc theo giai đoạn
 
 | Mốc | Trạng thái | File hoặc nhóm chức năng chính |

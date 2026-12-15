@@ -43,6 +43,8 @@ Gateway giữ nguyên đường dẫn và body, không sửa nội dung request/
 
 ### 1.5 Phân trang
 
+Gateway chấp nhận query string tối đa 2048 byte và 32 tham số. Yêu cầu vượt giới hạn trả HTTP 400 với mã `QUERY_LIMIT_EXCEEDED`. API hướng dẫn giới hạn `page` từ 1 đến 10000 và `limit` từ 1 đến 100, tương ứng với các giá trị mặc định 1 và 20.
+
 Các API danh sách dùng `page` (từ 1) và `limit`. Kết quả có dạng:
 
 ```json
