@@ -151,14 +151,14 @@ services:
 
   - type: web
     name: mqtt-linhkien-btl-gateway
-    runtime: node
+    runtime: docker
     plan: free
     region: singapore
     branch: deploy/render-demo
     autoDeployTrigger: "off"
     healthCheckPath: /health
-    buildCommand: cd api-gateway && npm ci --omit=dev
-    startCommand: node api-gateway/src/server.js
+    dockerfilePath: ./api-gateway/Dockerfile
+    dockerContext: ./api-gateway
     envVars:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: TRUST_PROXY
