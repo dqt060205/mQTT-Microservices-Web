@@ -26,7 +26,8 @@ Cập nhật theo phiên ngày 14/12/2026. Dùng file này làm điểm vào sau
 ## Ảnh linh kiện trong quản trị
 
 - Form Sản phẩm có chọn tệp, xem trước, thay và bỏ ảnh. Product Service dùng trường `imageJpeg` trên API ghi hiện có và trả ảnh qua `GET /api/products/:id/image`. Migration `20261215000100_product_images` thêm bảng riêng trong Product DB. Ảnh theo SKU tiếp tục làm ảnh dự phòng.
-- Đã chạy 22 test Product, build Vite và kiểm thử với PostgreSQL 16 biệt lập. API đã kiểm chứng tạo, giữ, thay, chuyển sang URL, bỏ ảnh và quyền Admin. Bước tiếp theo của đợt triển khai là áp dụng migration lên Product DB Neon rồi phát hành Product Service và Firebase Hosting.
+- Đã chạy 22 test Product, build Vite và kiểm thử với PostgreSQL 16 biệt lập. API đã kiểm chứng tạo, giữ, thay, chuyển sang URL, bỏ ảnh và quyền Admin.
+- Đã áp dụng migration lên Product DB Neon, deploy Product Service Docker trên Render từ commit `9878d49` và phát hành Firebase Hosting. Chromium đã đăng nhập Admin, tạo sản phẩm với tệp ảnh, kiểm tra ảnh tải được ngoài cửa hàng, thay ảnh và bỏ ảnh. Sản phẩm thử đã được dọn sau kiểm chứng.
 
 ## Mốc theo giai đoạn
 
