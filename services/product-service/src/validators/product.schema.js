@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { slugify } = require('../utils/slug');
+const { imageJpegSchema } = require('../utils/product-image');
 
 const httpUrlSchema = z
   .string()
@@ -26,6 +27,7 @@ const createProductSchema = z
     price: priceSchema,
     stock: decimalInput.pipe(z.number().int().min(0).max(2147483647)).default(0),
     imageUrl: httpUrlSchema,
+    imageJpeg: imageJpegSchema,
     categoryId: z.string().uuid('Invalid category ID').optional().nullable(),
   })
   .transform((data) => ({
@@ -45,6 +47,7 @@ const updateProductSchema = z
     isActive: z.boolean().optional(),
     lowStockThreshold: z.number().int().min(0).max(1000000).optional(),
     imageUrl: httpUrlSchema,
+    imageJpeg: imageJpegSchema,
     categoryId: z.string().uuid('Invalid category ID').optional().nullable(),
   })
   .refine((data) => Object.keys(data).length > 0, {

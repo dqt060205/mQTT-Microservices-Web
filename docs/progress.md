@@ -23,6 +23,11 @@ Cập nhật theo phiên ngày 14/12/2026. Dùng file này làm điểm vào sau
 - Đã chạy lại 103 bài kiểm thử, `docker compose config --quiet` và build đủ bảy image backend trên máy local. Lượt build song song ban đầu gặp timeout npm, còn các lượt build lại tuần tự thành công. Cấu hình Compose sau khi phân giải giống bản cũ ngoài mục build. Thay đổi tập trung vào Dockerfile, build context và lệnh khởi động. Render tự build image từ Git. [Cấu hình deploy](deploy-online.md)
 - Sau khi Gateway lên Docker, cả sáu service nghiệp vụ trả 200 ở `/health` và 403 khi gọi thẳng API. Chromium từ site Firebase xác nhận CORS, catalog 51 linh kiện, cuộn hết danh sách, iframe YouTube, giới hạn query và đăng nhập quản trị. Kiểm tra REST trực tuyến đọc được đơn và thanh toán, thêm món qua Cart → Product rồi dọn món thử khỏi giỏ.
 
+## Ảnh linh kiện trong quản trị
+
+- Form Sản phẩm có chọn tệp, xem trước, thay và bỏ ảnh. Product Service dùng trường `imageJpeg` trên API ghi hiện có và trả ảnh qua `GET /api/products/:id/image`. Migration `20261215000100_product_images` thêm bảng riêng trong Product DB. Ảnh theo SKU tiếp tục làm ảnh dự phòng.
+- Đã chạy 22 test Product, build Vite và kiểm thử với PostgreSQL 16 biệt lập. API đã kiểm chứng tạo, giữ, thay, chuyển sang URL, bỏ ảnh và quyền Admin. Bước tiếp theo của đợt triển khai là áp dụng migration lên Product DB Neon rồi phát hành Product Service và Firebase Hosting.
+
 ## Mốc theo giai đoạn
 
 | Mốc | Trạng thái | File hoặc nhóm chức năng chính |

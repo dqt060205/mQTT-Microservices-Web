@@ -41,6 +41,12 @@ function createProductController(productService) {
       const product = await productService.getProductById(idSchema.parse(req.params.id));
       res.json(toProductDTO(product));
     }),
+    getImage: asyncHandler(async (req, res) => {
+      const bytes = await productService.getProductImage(idSchema.parse(req.params.id));
+      res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.set('Cache-Control', 'public, no-cache');
+      res.type('image/jpeg').send(Buffer.from(bytes));
+    }),
 
     create: asyncHandler(async (req, res) => {
       const input = createProductSchema.parse(req.body);

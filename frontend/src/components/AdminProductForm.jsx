@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import api from '../api';
+import api, { isMock } from '../api';
 import { categoryLabel } from '../utils/format.js';
+import { prepareProductPhoto } from '../utils/productPhoto.js';
+import ProductImage from './ProductImage.jsx';
 
 const EMPTY = { name: '', sku: '', description: '', price: '', stock: '0', imageUrl: '', categoryId: '', isActive: true };
 
@@ -15,22 +17,30 @@ export default function AdminProductForm() {
   const [loading, setLoading] = useState(editing);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [savedImage, setSavedImage] = useState('');
+  const [imageJpeg, setImageJpeg] = useState('');
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState('');
 
   useEffect(() => {
     let alive = true;
     api.listCategories().then((c) => alive && setCategories(c)).catch(() => {});
     if (editing) {
       (api.adminGetProduct ?? api.getProduct)(id)
-        .then((p) => alive && setForm({
-          name: p.name ?? '',
-          sku: p.sku ?? '',
-          description: p.description ?? '',
-          price: String(p.price ?? ''),
-          stock: String(p.stock ?? 0),
-          imageUrl: p.imageUrl ?? '',
-          isActive: p.isActive ?? true,
-          categoryId: p.categoryId ?? p.category?.id ?? (typeof p.category === 'string' ? p.category : ''),
-        }))
+        .then((p) => {
+          if (!alive) return;
+          setSavedImage(p.imageUrl ?? '');
+          setForm({
+            name: p.name ?? '',
+            sku: p.sku ?? '',
+            description: p.description ?? '',
+            price: String(p.price ?? ''),
+            stock: String(p.stock ?? 0),
+            imageUrl: p.imageUrl?.startsWith('/api/products/') ? undefined : (p.imageUrl ?? ''),
+            isActive: p.isActive ?? true,
+            categoryId: p.categoryId ?? p.category?.id ?? (typeof p.category === 'string' ? p.category : ''),
+          });
+        })
         .catch((e) => alive && setError(e.message))
         .finally(() => alive && setLoading(false));
     }
@@ -38,14 +48,31 @@ export default function AdminProductForm() {
   }, [id, editing]);
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const chooseImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImageError('');
+    setImageBusy(true);
+    try {
+      setImageJpeg(await prepareProductPhoto(file));
+      setForm((current) => ({ ...current, imageUrl: '' }));
+    } catch (err) {
+      setImageError(err.message);
+    } finally {
+      setImageBusy(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
+    if (imageBusy) return;
     setBusy(true);
     setError('');
     try {
-      if (editing) await api.updateProduct(id, form);
-      else await api.createProduct(form);
+      const payload = { ...form, imageJpeg };
+      if (editing) await api.updateProduct(id, payload);
+      else await api.createProduct(payload);
       navigate('/admin/products', { replace: true });
     } catch (err) {
       setError(err.message);
@@ -91,16 +118,38 @@ export default function AdminProductForm() {
         <label><input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} /> Đang kinh doanh</label>
       )}
 
-      <label className="field">Đường dẫn ảnh <small>(không bắt buộc)</small>
-        <input type="url" value={form.imageUrl} onChange={set('imageUrl')} placeholder="https://…" maxLength={2048} />
-      </label>
+      <fieldset className="product-photo">
+        <legend>Ảnh linh kiện</legend>
+        {imageJpeg
+          ? <img className="pimg pimg-sm" src={`data:image/jpeg;base64,${imageJpeg}`} alt="Ảnh sẽ lưu" />
+          : <ProductImage product={{ ...form, imageUrl: form.imageUrl ?? savedImage }} size="sm" />}
+        {!isMock && <label className="field">Chọn ảnh từ máy
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseImage} disabled={busy || imageBusy} />
+          <small>JPG, PNG hoặc WebP, tối đa 8 MB.</small>
+        </label>}
+        {imageError && <p className="state error" role="alert">{imageError}</p>}
+        {imageBusy && <p className="hint" role="status">Đang xử lý ảnh…</p>}
+        <label className="field">Đường dẫn ảnh <small>(không bắt buộc)</small>
+          <input type="url" value={form.imageUrl ?? ''} onChange={(e) => {
+            setImageJpeg('');
+            setImageError('');
+            set('imageUrl')(e);
+          }} placeholder="https://…" maxLength={2048} disabled={busy || imageBusy} />
+        </label>
+        {(imageJpeg || (form.imageUrl ?? savedImage)) && <button type="button" className="btn btn-light"
+          disabled={busy || imageBusy} onClick={() => {
+            setImageJpeg('');
+            setImageError('');
+            setForm((current) => ({ ...current, imageUrl: '' }));
+          }}>Bỏ ảnh đã chọn</button>}
+      </fieldset>
 
       <label className="field">Mô tả <small>(không bắt buộc)</small>
         <textarea rows={5} value={form.description} onChange={set('description')} maxLength={5000} />
       </label>
 
       <div className="form-actions">
-        <button className="btn btn-yellow" disabled={busy}>{busy ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo sản phẩm'}</button>
+        <button className="btn btn-yellow" disabled={busy || imageBusy}>{busy ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo sản phẩm'}</button>
         <Link to="/admin/products" className="btn btn-light">Hủy</Link>
       </div>
     </form>
