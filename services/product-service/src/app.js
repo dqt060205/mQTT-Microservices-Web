@@ -33,7 +33,7 @@ function createApp({ productService, categoryService, reviewService }) {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors(buildCorsOptions()));
-  app.use(express.json());
+  app.use(express.json({ limit: '160kb' }));
   if (env.nodeEnv !== 'test') app.use(morgan('dev'));
 
   app.get('/health', (req, res) => res.json({ status: 'ok', service: 'product-service' }));

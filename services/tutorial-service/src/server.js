@@ -11,7 +11,7 @@ const { createApp } = require('./app');
 const tutorialService = createTutorialService({ prisma });
 const app = createApp({ tutorialService, prisma });
 
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, process.env.SERVICE_HOST, () => {
   console.log(`tutorial-service listening on :${env.port}`);
 });
 

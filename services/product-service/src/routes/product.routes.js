@@ -12,6 +12,7 @@ function createProductRouter(productService) {
   router.get('/admin/:id', requireAdmin, ctrl.getAdmin);
   router.get('/:id/inventory', requireAdmin, ctrl.inventoryHistory);
   router.post('/:id/inventory', requireAdmin, ctrl.adjustStock);
+  router.get('/:id/image', ctrl.getImage);
   router.get('/:id', ctrl.getOne);
   router.post('/', requireAdmin, ctrl.create);
   router.patch('/:id', requireAdmin, ctrl.update);

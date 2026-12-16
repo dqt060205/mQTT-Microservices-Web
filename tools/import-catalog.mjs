@@ -137,6 +137,7 @@ async function importProducts() {
     if (DRY) { console.log(`  ${existing ? '~' : '+'} ${r.sku}`); ids.set(r.sku, existing?.id || `dry-${r.sku}`); continue; }
     if (existing) {
       const { stock: _initialStock, ...details } = payload;
+      if (!details.imageUrl || existing.imageUrl?.startsWith('/api/products/')) delete details.imageUrl;
       const p = await request('PATCH', `/products/${existing.id}`, details);
       ids.set(r.sku, p.id || existing.id); updated++;
     } else {

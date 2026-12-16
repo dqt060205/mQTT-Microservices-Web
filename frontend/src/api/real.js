@@ -15,7 +15,7 @@ const ERROR_LABELS = {
 function errorMessage(data, status) {
   const nested = typeof data?.error === 'string' ? data.error : data?.error?.message;
   const message = data?.message || nested || '';
-  if (/^(Linh kiện không còn|Đang chờ|Yêu cầu đã được|Quá nhiều|Đã vượt quá|Request bị)/.test(message)) return message;
+  if (/^(Linh kiện không còn|Đang chờ|Yêu cầu đã được|Quá nhiều|Đã vượt quá|Request bị|Ảnh |Không đọc được ảnh)/.test(message)) return message;
   if (data?.error?.code === 'USER_EXISTS') return 'Địa chỉ email này đã được đăng ký.';
   if (/available stock|quantity that is no longer available/i.test(message)) return 'Số lượng yêu cầu vượt quá tồn kho khả dụng.';
   if (/move.*products.*categor/i.test(message)) return 'Hãy chuyển các sản phẩm sang danh mục khác trước khi xóa.';
@@ -163,7 +163,8 @@ const toPayload = (f) => ({
   sku: sanitizeText(f.sku),
   description: sanitizeText(f.description),
   price: Number(f.price),
-  imageUrl: sanitizeText(f.imageUrl) || null,
+  ...(f.imageJpeg ? { imageJpeg: f.imageJpeg } :
+    f.imageUrl !== undefined ? { imageUrl: sanitizeText(f.imageUrl) || null } : {}),
   categoryId: f.categoryId || null,
 });
 export const createProduct = async (form) =>

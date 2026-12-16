@@ -6,7 +6,14 @@ const visible = { status: 'VISIBLE' };
 function createReviewService({ prisma, orderUrl, userUrl, internalApiKey }) {
   async function metadata(url, headers) {
     try {
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(5000) });
+      const response = await fetch(url, {
+        headers: {
+          ...headers,
+          ...(process.env.RENDER_SERVICE_KEY ? { 'X-Service-Key': process.env.RENDER_SERVICE_KEY } : {}),
+        },
+        signal: AbortSignal.timeout(Number(process.env.REQUEST_TIMEOUT_MS) || 5000),
+        redirect: 'error',
+      });
       if (response.ok) return await response.json();
       if ([401, 403].includes(response.status)) throw new AppError(403, 'Unable to verify review permissions');
     } catch (error) {

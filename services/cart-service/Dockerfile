@@ -1,14 +1,15 @@
 FROM node:22-alpine
 RUN apk add --no-cache openssl
-WORKDIR /app
+WORKDIR /app/services/cart-service
 
-COPY package*.json ./
+COPY services/cart-service/package*.json ./
 RUN npm install --omit=dev
 
-COPY prisma ./prisma
+COPY services/cart-service/prisma ./prisma
 RUN npx prisma generate
 
-COPY src ./src
+COPY services/cart-service/src ./src
+COPY infrastructure/render/start-service.mjs /app/infrastructure/render/start-service.mjs
 ENV NODE_ENV=production
 EXPOSE 3003
 USER node

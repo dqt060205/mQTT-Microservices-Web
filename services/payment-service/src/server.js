@@ -23,7 +23,7 @@ if (!jwtSecret) {
 const port = getPort();
 const app = buildApp({ prisma, jwtSecret, config: loadPaymentConfig() });
 
-const server = app.listen(port, () => {
+const server = app.listen(port, process.env.SERVICE_HOST, () => {
   console.log('Payment service running on port ' + port);
   console.log('DEMO payment provider is active: no real money is moved.');
 });

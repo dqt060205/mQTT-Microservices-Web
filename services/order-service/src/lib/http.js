@@ -16,9 +16,11 @@ async function request(baseUrl, path, { method = 'GET', token, internal = false,
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(internal ? { 'X-Internal-Key': env.internalApiKey } : {}),
+        ...(process.env.RENDER_SERVICE_KEY ? { 'X-Service-Key': process.env.RENDER_SERVICE_KEY } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(env.requestTimeoutMs),
+      redirect: 'error',
     });
   } catch {
     throw new AppError(503, 'Upstream service temporarily unavailable');

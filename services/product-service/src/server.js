@@ -21,7 +21,7 @@ const reviewService = createReviewService({
 });
 const app = createApp({ productService, categoryService, reviewService });
 
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, process.env.SERVICE_HOST, () => {
   console.log(`product-service listening on :${env.port}`);
 });
 

@@ -5,8 +5,12 @@ async function getProduct(productId, token) {
   let response;
   try {
     response = await fetch(`${env.productServiceUrl}/api/products/${encodeURIComponent(productId)}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(process.env.RENDER_SERVICE_KEY ? { 'X-Service-Key': process.env.RENDER_SERVICE_KEY } : {}),
+      },
       signal: AbortSignal.timeout(env.requestTimeoutMs),
+      redirect: 'error',
     });
   } catch {
     throw new AppError(502, 'Product service is unavailable');

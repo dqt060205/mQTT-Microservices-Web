@@ -232,6 +232,8 @@ select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; backgr
 .linkbtn.danger { color: #dc2626; }
 .pimg-xs { width: 48px; height: 48px; font-size: 22px; }
 .admin-form { max-width: 640px; margin: 0 auto; }
+.product-photo { min-width: 0; margin: 16px 0; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.product-photo legend { padding: 0 4px; font-weight: 600; }
 .admin-form textarea { width: 100%; max-width: 480px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; resize: vertical; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .form-actions { display: flex; gap: 10px; margin-top: 16px; }

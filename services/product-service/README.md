@@ -205,7 +205,7 @@ Bộ kiểm thử chạy bằng test runner tích hợp của Node.js (`node --t
 
 ### Build Docker Image
 ```bash
-docker build -t mqtt-product-service .
+docker build -f services/product-service/Dockerfile -t mqtt-product-service .
 ```
 
 ### Mẫu cấu hình trong `compose.yaml`
@@ -220,7 +220,9 @@ docker build -t mqtt-product-service .
       - product_db_data:/var/lib/postgresql/data
 
   product-service:
-    build: ./services/product-service
+    build:
+      context: .
+      dockerfile: services/product-service/Dockerfile
     environment:
       PORT: 3002
       DATABASE_URL: postgresql://postgres:postgres@product-db:5432/product_db?schema=public

@@ -19,7 +19,7 @@ const { createApp } = require('./app');
 const orderService = createOrderService({ prisma, cartClient, productClient, paymentClient });
 const app = createApp({ orderService });
 
-const server = app.listen(env.port, () => {
+const server = app.listen(env.port, process.env.SERVICE_HOST, () => {
   console.log(`order-service listening on :${env.port}`);
 });
 

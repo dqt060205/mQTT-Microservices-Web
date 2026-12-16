@@ -9,6 +9,26 @@ Cập nhật theo phiên ngày 14/12/2026. Dùng file này làm điểm vào sau
 3. Chọn bước còn mở theo phạm vi người dùng giao. Thanh toán, hoàn tiền và giao hàng ở mức demo. Giữ REST, database theo service, stack hiện tại và giao diện User khi có thể. Việc đổi các quyết định đã thống nhất cần người dùng xác nhận.
 4. Khi ghi tiến độ mới, phân biệt **đã triển khai**, **đã kiểm chứng**, **chưa kiểm chứng** và **còn mở**. Không ghi giá trị thông tin xác thực, log chứa dữ liệu riêng tư hoặc nội dung nguy hại.
 
+## Deploy online ngày 15/12/2026
+
+- Đã tạo dự án Firebase Hosting `mqtt-linhkien-btl-demo` và xác nhận site mặc định. Đã cài plugin Neon cho Codex, đăng nhập Neon CLI và xác nhận dự án, tổ chức, nhánh được chỉ định. Đã tạo sáu database và role riêng trên Neon, kiểm tra role có quyền migration ở database sở hữu và không kết nối chéo sáu database ứng dụng.
+- Người dùng chọn bảy Web Service Render Free, bỏ OTP và duyệt push nhánh `deploy/render-demo`. Cấu hình Blueprint, khóa giữa các service, giới hạn query của Gateway và rewrite SPA đã có trong [hướng dẫn triển khai](deploy-online.md). Chỉ stage thay đổi deployment. Giữ các chỉnh sửa localhost và catalog cũ trong working tree.
+- Bảy Web Service Render Free đang chạy commit `dcf983a559db2aecab2a754e220ae6ee0961ebf8` từ nhánh `deploy/render-demo`. Gateway ở `https://mqtt-linhkien-btl-gateway-dr99.onrender.com`, frontend ở `https://mqtt-linhkien-btl-demo.web.app`. Auto Deploy và Blueprint Auto Sync đều tắt. Neon MCP đăng nhập OAuth và đã đọc danh sách database đúng nhánh. Tổ chức Neon dùng gói Free.
+- Đã kiểm chứng 9 migration trên sáu database bằng kết nối pooled, 103 bài kiểm thử và `docker compose config --quiet`. Gateway báo sáu service sẵn sàng, chặn query quá giới hạn và cho phép CORS từ Firebase. Gọi thẳng API nghiệp vụ của sáu service đều trả 403. Đã nhập 51 SKU và 17 hướng dẫn có ảnh, video và vật tư.
+- Chromium kiểm tra cuộn tới cuối catalog, ảnh linh kiện, mở URL hướng dẫn trực tiếp, nhúng iframe YouTube và đăng nhập quản trị. Smoke test online đọc được Order và Payment, thêm một món qua luồng Cart → Product rồi dọn lại giỏ thử. Việc phát hết video và tạo đơn hàng trên dữ liệu online chưa được kiểm tra. Khi cập nhật, theo [hướng dẫn triển khai thủ công](deploy-online.md).
+
+## Chuyển Render sang Docker
+
+- Render đã build và chạy cả bảy Web Service bằng Docker, giữ service ID, URL, gói Free, nhóm biến môi trường và nhánh Neon cũ. Các bản deploy là Tutorial `9acaa27`, năm service nghiệp vụ còn lại `0dd76bf` và Gateway `897c6ac`. Mỗi lần chuyển đều xem trước Blueprint và chỉ duyệt cập nhật runtime hoặc context trên service hiện có. Auto Deploy và Auto Sync vẫn tắt.
+- Đã chạy lại 103 bài kiểm thử, `docker compose config --quiet` và build đủ bảy image backend trên máy local. Lượt build song song ban đầu gặp timeout npm, còn các lượt build lại tuần tự thành công. Cấu hình Compose sau khi phân giải giống bản cũ ngoài mục build. Thay đổi tập trung vào Dockerfile, build context và lệnh khởi động. Render tự build image từ Git. [Cấu hình deploy](deploy-online.md)
+- Sau khi Gateway lên Docker, cả sáu service nghiệp vụ trả 200 ở `/health` và 403 khi gọi thẳng API. Chromium từ site Firebase xác nhận CORS, catalog 51 linh kiện, cuộn hết danh sách, iframe YouTube, giới hạn query và đăng nhập quản trị. Kiểm tra REST trực tuyến đọc được đơn và thanh toán, thêm món qua Cart → Product rồi dọn món thử khỏi giỏ.
+
+## Ảnh linh kiện trong quản trị
+
+- Form Sản phẩm có chọn tệp, xem trước, thay và bỏ ảnh. Product Service dùng trường `imageJpeg` trên API ghi hiện có và trả ảnh qua `GET /api/products/:id/image`. Migration `20261215000100_product_images` thêm bảng riêng trong Product DB. Ảnh theo SKU tiếp tục làm ảnh dự phòng.
+- Đã chạy 22 test Product, build Vite và kiểm thử với PostgreSQL 16 biệt lập. API đã kiểm chứng tạo, giữ, thay, chuyển sang URL, bỏ ảnh và quyền Admin.
+- Đã áp dụng migration lên Product DB Neon, deploy Product Service Docker trên Render từ commit `9878d49` và phát hành Firebase Hosting. Chromium đã đăng nhập Admin, tạo sản phẩm với tệp ảnh, kiểm tra ảnh tải được ngoài cửa hàng, thay ảnh và bỏ ảnh. Sản phẩm thử đã được dọn sau kiểm chứng.
+
 ## Mốc theo giai đoạn
 
 | Mốc | Trạng thái | File hoặc nhóm chức năng chính |

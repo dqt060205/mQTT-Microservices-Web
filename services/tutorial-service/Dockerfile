@@ -1,14 +1,15 @@
 FROM node:22-alpine
 RUN apk add --no-cache openssl
-WORKDIR /app
+WORKDIR /app/services/tutorial-service
 
-COPY package*.json ./
+COPY services/tutorial-service/package*.json ./
 RUN npm ci --omit=dev
 
-COPY prisma ./prisma
+COPY services/tutorial-service/prisma ./prisma
 RUN npx prisma generate
 
-COPY src ./src
+COPY services/tutorial-service/src ./src
+COPY infrastructure/render/start-service.mjs /app/infrastructure/render/start-service.mjs
 ENV NODE_ENV=production
 EXPOSE 3006
 USER node

@@ -1,5 +1,7 @@
 const { AppError } = require('../lib/errors');
 const { createInventoryService } = require('./inventory.service');
+const { randomUUID } = require('node:crypto');
+const { normalizeImage, imagePath } = require('../utils/product-image');
 
 const productInclude = {
   category: {
@@ -83,15 +85,23 @@ function createProductService({ prisma }) {
     return (await withRatings([product]))[0];
   }
 
-  async function createProduct(input, actorId) {
+  async function getProductImage(id) {
+    const image = await prisma.productImage.findUnique({ where: { productId: id }, select: { bytes: true } });
+    if (!image) throw new AppError(404, 'Product image was not found');
+    return image.bytes;
+  }
+
+  async function createProduct({ imageJpeg, ...input }, actorId) {
     if (input.categoryId) {
       const exists = await prisma.category.findUnique({ where: { id: input.categoryId } });
       if (!exists) throw new AppError(400, 'Selected category does not exist');
     }
 
+    const id = imageJpeg ? randomUUID() : undefined;
     return prisma.product.create({
       data: {
         ...input,
+        ...(id ? { id, imageUrl: imagePath(id), image: { create: { bytes: normalizeImage(imageJpeg) } } } : {}),
         ...(input.stock > 0 ? { inventoryTransactions: {
           create: { before: 0, delta: input.stock, after: input.stock, reason: 'INITIAL_STOCK', actorId },
         } } : {}),
@@ -100,7 +110,7 @@ function createProductService({ prisma }) {
     });
   }
 
-  async function updateProduct(id, input) {
+  async function updateProduct(id, { imageJpeg, ...input }) {
     const existing = await prisma.product.findUnique({ where: { id } });
     if (!existing) throw new AppError(404, 'Product was not found');
 
@@ -109,11 +119,20 @@ function createProductService({ prisma }) {
       if (!exists) throw new AppError(400, 'Selected category does not exist');
     }
 
-    if (!Object.keys(input).length) throw new AppError(400, 'At least one product field is required');
-    return prisma.product.update({
+    const bytes = imageJpeg ? normalizeImage(imageJpeg) : null;
+    const update = (db) => db.product.update({
       where: { id },
-      data: input,
+      data: bytes ? { ...input, imageUrl: imagePath(id) } : input,
       include: productInclude,
+    });
+    if (!bytes && input.imageUrl === undefined) return update(prisma);
+
+    return prisma.$transaction(async (db) => {
+      const product = await update(db);
+      const where = { productId: id };
+      if (bytes) await db.productImage.upsert({ where, update: { bytes }, create: { ...where, bytes } });
+      else await db.productImage.deleteMany({ where });
+      return product;
     });
   }
 
@@ -155,6 +174,7 @@ function createProductService({ prisma }) {
     inventorySummary,
     listProducts,
     getProductById,
+    getProductImage,
     createProduct,
     updateProduct,
     deleteProduct,

@@ -43,6 +43,8 @@ Gateway giữ nguyên đường dẫn và body, không sửa nội dung request/
 
 ### 1.5 Phân trang
 
+Gateway chấp nhận query string tối đa 2048 byte và 32 tham số. Yêu cầu vượt giới hạn trả HTTP 400 với mã `QUERY_LIMIT_EXCEEDED`. API hướng dẫn giới hạn `page` từ 1 đến 10000 và `limit` từ 1 đến 100, tương ứng với các giá trị mặc định 1 và 20.
+
 Các API danh sách dùng `page` (từ 1) và `limit`. Kết quả có dạng:
 
 ```json
@@ -179,7 +181,10 @@ Body (tùy chọn từng trường): `fullName`, `phone`, `avatarUrl`. Không th
 | `price` | có | Số > 0 |
 | `stock` | không | Số nguyên ≥ 0, mặc định 0 |
 | `description` | không | Tối đa 5000 ký tự |
-| `imageUrl` | không | URL hợp lệ hoặc `null`/rỗng |
+| `imageUrl` | không | URL HTTP(S), `null` hoặc chuỗi rỗng để bỏ ảnh. Khi PATCH, bỏ trường để giữ ảnh hiện có. |
+| `imageJpeg` | không | Dữ liệu JPEG dạng base64 (tối đa 96 KiB trước khi mã hóa, tối đa 800 × 800 pixel). Nếu có, tệp này thay thế ảnh cũ hoặc URL. |
+
+API trả ảnh tải lên ở `GET /api/products/:id/image` với kiểu `image/jpeg`. DTO công khai và DTO quản trị trả đường dẫn này qua `imageUrl` để các màn hình sử dụng chung. Dữ liệu ảnh được lưu riêng trong Product DB và không đi kèm phản hồi danh sách.
 | `categoryId` | không | UUID danh mục có tồn tại, hoặc `null` |
 | `slug` | không | Mặc định sinh từ `name` |
 
