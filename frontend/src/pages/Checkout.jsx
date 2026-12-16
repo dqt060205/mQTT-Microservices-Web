@@ -5,7 +5,7 @@ import ProductImage from '../components/ProductImage.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatPrice } from '../utils/format.js';
-import { sandboxCheckoutUrl } from '../utils/orders.js';
+import { openSandboxWindow, sandboxCheckoutUrl } from '../utils/orders.js';
 import { hasShippingProfile } from '../utils/profile.js';
 
 export default function Checkout() {
@@ -45,6 +45,7 @@ export default function Checkout() {
     inFlight.current = true;
     setSubmitting(true);
     setError('');
+    let paymentWindow;
     try {
       const saved = JSON.parse(sessionStorage.getItem('mqtt_checkout') ?? 'null');
       const previous = saved?.cartVersion === cartVersion && (!saved.userId || saved.userId === user.id) ? saved : null;
@@ -57,24 +58,35 @@ export default function Checkout() {
       const key = previous?.key ?? crypto.randomUUID();
       const checkout = { cartVersion, key, userId: user.id, paymentMethod };
       sessionStorage.setItem('mqtt_checkout', JSON.stringify(checkout));
+      // Open during the submit gesture so the browser can allow the popup before the API responds.
+      if (paymentMethod === 'ONLINE' && api.getPayment) paymentWindow = openSandboxWindow();
       const order = await api.createOrder({ paymentMethod }, key);
       sessionStorage.setItem('mqtt_checkout', JSON.stringify({ ...checkout, orderId: order.id }));
       const sandboxUrl = order.status === 'PENDING' && sandboxCheckoutUrl(order.paymentUrl);
       if (sandboxUrl) {
-        window.location.assign(sandboxUrl);
+        const popupOpened = Boolean(paymentWindow && !paymentWindow.closed);
+        if (popupOpened) {
+          paymentWindow.location.replace(sandboxUrl);
+          paymentWindow = null;
+        }
+        navigate(`/orders/${order.id}`, { replace: true, state: { popupBlocked: !popupOpened } });
         return;
       }
       if (order.status !== 'PENDING' && !order.processing) {
         sessionStorage.removeItem('mqtt_checkout');
       }
       await refresh();
-      if ((order.status === 'PENDING' || order.processing) && api.getOrder) navigate(`/orders/${order.id}`, { replace: true });
-      else navigate('/orders', { state: { placed: order }, replace: true });
+      if (api.getOrder && (['PENDING', 'PAYMENT_FAILED'].includes(order.status) || order.processing)) {
+        navigate(`/orders/${order.id}`, { replace: true });
+      } else {
+        navigate('/orders', { state: { placed: order }, replace: true });
+      }
     } catch (err) {
       if (err.status === 400 || err.status === 409) sessionStorage.removeItem('mqtt_checkout');
       setError(err.message);
       setSubmitting(false);
     } finally {
+      paymentWindow?.close();
       inFlight.current = false;
     }
   };

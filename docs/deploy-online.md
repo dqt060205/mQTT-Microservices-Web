@@ -23,4 +23,13 @@ Render Free ngừng chạy sau 15 phút không có truy cập và chia 750 giờ
 
 ## Triển khai frontend
 
-Tại thư mục gốc repo, đặt `VITE_API_URL=https://mqtt-linhkien-btl-gateway-dr99.onrender.com/api` và `VITE_USE_MOCK=false`. Chạy `npm --prefix frontend run build` rồi `firebase deploy --only hosting --project mqtt-linhkien-btl-demo`. Hosting phục vụ `frontend/dist` và định tuyến các URL như `/tutorials` vào `index.html`. Kiểm tra tên miền công khai, mở lại trực tiếp một trang con và kiểm tra frontend gọi được đúng Gateway. [Cấu hình Firebase Hosting](https://firebase.google.com/docs/hosting/full-config)
+Chạy khối lệnh PowerShell này từ thư mục gốc repo.
+
+```powershell
+$env:VITE_API_URL = 'https://mqtt-linhkien-btl-gateway-dr99.onrender.com/api'
+$env:VITE_USE_MOCK = 'false'
+npm.cmd --prefix frontend run build
+firebase.cmd deploy --only hosting --project mqtt-linhkien-btl-demo
+```
+
+Hosting phục vụ `frontend/dist` và định tuyến các URL như `/tutorials` vào `index.html`. Kiểm tra tên miền công khai, mở lại trực tiếp một trang con và kiểm tra frontend gọi được đúng Gateway. [Cấu hình Firebase Hosting](https://firebase.google.com/docs/hosting/full-config)

@@ -1,17 +1,15 @@
 import { Link } from 'react-router-dom';
 import { formatDate, formatPrice } from '../utils/format.js';
-import { ORDER_LABELS, paymentLabel } from '../utils/orders.js';
+import { ORDER_LABELS } from '../utils/orders.js';
+import OrderStatusTags from './OrderStatusTags.jsx';
 
 export default function OrderSummary({ order }) {
   return (
     <>
-      <p><b>Trạng thái đơn</b> · {ORDER_LABELS[order.status] ?? order.status}</p>
-      <p><b>Phương thức</b> · {order.paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng' : 'Thanh toán trước'}</p>
-      <p><b>Thanh toán mô phỏng</b> · {paymentLabel(order)}</p>
+      <OrderStatusTags order={order} />
       {(order.shippingPhone || order.shippingAddress) && (
         <p><b>Thông tin nhận hàng</b> · {[order.shippingName, order.shippingPhone, order.shippingAddress].filter(Boolean).join(' · ')}</p>
       )}
-      <p><b>Giao hàng mô phỏng</b> · {ORDER_LABELS[order.shippingStatus] ?? 'Chưa giao'}</p>
       {order.processing && <p>Đang xử lý. Bạn có thể tải lại để xem kết quả mới.</p>}
       <ul>{order.items?.map((item) => (
         <li key={item.id}><Link to={`/products/${item.productId}`}>{item.productName}</Link> ×{item.quantity} · {formatPrice(item.unitPrice)}</li>

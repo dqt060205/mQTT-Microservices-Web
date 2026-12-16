@@ -65,6 +65,7 @@ Khi chỉ thử chuyển hướng trình duyệt trên cùng máy, backend cũng
 ## Luồng và điểm kiểm tra
 
 - **Khởi tạo.** Order chốt giá, giữ hàng và tạo thanh toán `PENDING`. Payment sinh link ký HMAC-SHA512, dùng mã giao dịch duy nhất và thời hạn 15 phút. Số tiền gửi sang VNPAY lấy từ đơn đã lưu và nhân 100.
+- **Cửa sổ thanh toán.** Khi bấm đặt hàng với phương thức trả trước, frontend mở cửa sổ riêng cho VNPAY và trang chính chuyển sang chi tiết đơn để theo dõi. Nếu trình duyệt chặn cửa sổ hoặc người dùng đóng cửa sổ trước khi thanh toán, mở lại qua **Tiếp tục thanh toán Sandbox** khi link còn hạn.
 - **Xác nhận.** IPN xác minh chữ ký, merchant, mã giao dịch và số tiền trước khi ghi kết quả. Browser return kiểm tra dữ liệu rồi đưa người dùng về trang đơn hàng. Order chỉ chuyển sang `PAID` sau khi Payment đã xác nhận. Nếu VNPAY xác nhận giao dịch lỗi hoặc bị hủy, Order hoàn lại tồn đã giữ.
 - **Thử lại.** Một yêu cầu checkout lặp cho cùng đơn dùng lại bản ghi thanh toán. Khi xác nhận IPN đến lặp, Payment phản hồi giao dịch đã được xác nhận. Nếu IPN chưa đến, Order tiếp tục đọc Payment và Payment có thể truy vấn QueryDR tối đa một lần mỗi phút cho giao dịch còn chờ trong 24 giờ đầu. Việc đọc lại qua QueryDR vẫn cần phản hồi có chữ ký và dữ liệu khớp.
 - **Hết hạn.** Khi VNPAY xác nhận mã trạng thái `08`, Order tự hủy đơn và hoàn tồn. Nếu không có IPN, QueryDR có thể xác nhận mã `91` sau khi link hết hạn ít nhất hai phút. Chỉ phản hồi có chữ ký và khớp merchant, mã giao dịch mới dùng để tự hủy. Khi đối soát lỗi hoặc kết quả còn chưa rõ, đơn tiếp tục chờ. Worker Order xử lý khi service đang chạy.
@@ -74,8 +75,9 @@ Khi chỉ thử chuyển hướng trình duyệt trên cùng máy, backend cũng
 
 | Kịch bản | Kết quả cần nhìn |
 |---|---|
-| Thanh toán thành công | Trang Sandbox quay về đơn, Payment báo thành công, Order chuyển sang chờ duyệt, giỏ được dọn. |
-| Hủy hoặc thanh toán lỗi trên cổng | Đơn hiển thị thất bại khi cổng xác nhận và tồn được trả về. |
+| Thanh toán thành công | Cửa sổ Sandbox quay về đơn. Hai nhãn hiển thị **Thanh toán · Đã thanh toán** và **Giao hàng · Chờ duyệt đơn**. Giỏ được dọn khi xác nhận thành công. |
+| Thanh toán khi nhận hàng | Hai nhãn hiển thị **Thanh toán · Chưa thanh toán** và **Giao hàng · Chờ duyệt đơn**. Bước xác nhận đã giao và thu tiền cập nhật cả hai nhãn. |
+| Hủy hoặc thanh toán lỗi trên cổng | Khi Sandbox xác nhận giao dịch thất bại, hai nhãn hiển thị **Thanh toán · Thất bại** và **Giao hàng · Tạm dừng**. Hệ thống trả tồn đã giữ và giữ các dòng sản phẩm trong giỏ để đặt lại. |
 | Reload trang kết quả | Trang đọc trạng thái đã lưu của cùng đơn. |
 | Link hết hạn và cổng xác nhận chưa thanh toán | Đơn chuyển sang **Đã hủy**, tồn được hoàn một lần và giỏ vẫn còn để khách đặt lại. |
 

@@ -184,11 +184,12 @@ select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; backgr
 .order-head div { display: flex; flex-direction: column; }
 .order-head small { color: var(--muted); font-size: 12px; }
 .order-id { margin-left: auto; align-items: flex-end; }
+.order-status-tags, .order-head .order-status-tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .order-body { padding: 8px 18px 16px; }
 .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; margin-top: 2px; background: #e2e8f0; }
-.badge-PAID, .badge-DELIVERED { background: #dcfce7; color: #15803d; }
-.badge-PENDING, .badge-SHIPPED { background: #fef3c7; color: #b45309; }
-.badge-PAYMENT_FAILED, .badge-CANCELLED { background: #fee2e2; color: #b91c1c; }
+.badge-SUCCESS, .badge-DELIVERED { background: #dcfce7; color: #15803d; }
+.badge-PENDING, .badge-PAID, .badge-AWAITING_APPROVAL, .badge-SHIPPED { background: #fef3c7; color: #b45309; }
+.badge-FAILED, .badge-PAYMENT_FAILED, .badge-CANCELLED, .badge-REJECTED { background: #fee2e2; color: #b91c1c; }
 
 /* ---------- auth ---------- */
 .auth { max-width: 380px; margin: 16px auto; text-align: center; }

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api';
 import OrderSummary from '../components/OrderSummary.jsx';
+import OrderStatusTags from '../components/OrderStatusTags.jsx';
 import ListContinuation, { useInfiniteList } from '../components/ListContinuation.jsx';
 import { formatDate, formatPrice } from '../utils/format.js';
-import { ORDER_LABELS, paymentLabel } from '../utils/orders.js';
+import { ORDER_LABELS } from '../utils/orders.js';
 
 const NEXT = {
   PAID: ['APPROVED'], AWAITING_APPROVAL: ['APPROVED'], APPROVED: ['PROCESSING', 'SHIPPED'], PROCESSING: ['SHIPPED'], SHIPPED: ['DELIVERED'],
@@ -43,10 +44,10 @@ function OrderAdminList() {
       {result && <>
         <div className="table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Trạng thái</th><th>Thanh toán mô phỏng</th><th>Tổng</th></tr></thead>
+            <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Thanh toán và giao hàng</th><th>Tổng</th></tr></thead>
             <tbody>{result.items.map((row) => <tr key={row.id}>
               <td><Link to={row.id}>#{row.id.slice(0, 8)}</Link></td><td>{formatDate(row.createdAt)}</td>
-              <td>{ORDER_LABELS[row.status]}</td><td>{paymentLabel(row)}</td><td>{formatPrice(row.totalAmount)}</td>
+              <td><OrderStatusTags order={row} /></td><td>{formatPrice(row.totalAmount)}</td>
             </tr>)}</tbody>
           </table>
         </div>
@@ -87,7 +88,7 @@ function OrderAdminDetail({ id }) {
         <div className="admin-actions">
           {!order.processing && NEXT[order.status]?.map((status) => <button type="button" className="btn btn-yellow" key={status} disabled={busy}
             onClick={() => act(() => api.updateOrder(id, status))}>
-            {status === 'APPROVED' ? (order.paymentMethod === 'COD' ? 'Duyệt đơn COD' : 'Duyệt đơn')
+            {status === 'APPROVED' ? 'Duyệt đơn'
               : status === 'DELIVERED' && order.paymentMethod === 'COD' ? 'Xác nhận đã giao và thu tiền' : ORDER_LABELS[status]}
           </button>)}
           <button type="button" className="btn btn-light" disabled={busy} onClick={() => act(() => api.getOrder(id))}>Tải lại</button>
