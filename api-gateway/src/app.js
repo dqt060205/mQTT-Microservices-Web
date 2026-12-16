@@ -10,6 +10,10 @@ import { notFoundHandler, errorHandler } from './middleware/error-handler.js';
 import { createServiceProxy } from './services/proxy.js';
 import gatewayRoutes from './routes/gateway.routes.js';
 
+// VNPAY puts the signed transaction data in the callback query string.
+morgan.token('url', (req) => /^\/(?:api\/)?payments\/vnpay\/(?:ipn|return)\/?$/i.test(req.path)
+  ? req.path : (req.originalUrl || req.url));
+
 export function createApp() {
   const app = express();
 

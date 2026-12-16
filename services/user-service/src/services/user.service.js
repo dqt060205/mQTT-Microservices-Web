@@ -7,6 +7,7 @@ export const SAFE_USER_SELECT = {
   email: true,
   fullName: true,
   phone: true,
+  shippingAddress: true,
   avatarUrl: true,
   role: true,
   isActive: true,

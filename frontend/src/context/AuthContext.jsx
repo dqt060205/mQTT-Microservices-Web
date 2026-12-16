@@ -26,6 +26,11 @@ export function AuthProvider({ children }) {
       loading,
       signIn: async (email, password) => finish(await api.login(email, password)),
       signUp: async (data) => finish(await api.register(data)),
+      updateProfile: async (data) => {
+        const token = getToken();
+        const updated = await api.updateProfile(data);
+        if (token === getToken()) setUser(updated);
+      },
       signOut: () => { setToken(null); setUser(null); },
     }),
     [user, loading, finish],

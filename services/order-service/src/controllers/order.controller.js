@@ -9,6 +9,7 @@ const {
 } = require('../validators/order.schema');
 const { toOrderDTO } = require('../utils/serialize');
 const { z } = require('zod');
+const { isIP } = require('node:net');
 
 const idSchema = z.string().uuid();
 
@@ -17,12 +18,15 @@ const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, ne
 function createOrderController(orderService) {
   return {
     create: asyncHandler(async (req, res) => {
-      const shipping = createOrderSchema.parse(req.body ?? {});
+      const { paymentMethod, ...shipping } = createOrderSchema.parse(req.body ?? {});
+      const clientIp = req.get('x-checkout-client-ip');
       const order = await orderService.createOrder({
         userId: req.user.id,
         token: req.token,
+        paymentMethod,
         shipping,
         checkoutKey: checkoutKeySchema.parse(req.get('idempotency-key')),
+        ...(clientIp && isIP(clientIp) ? { clientIp } : {}),
       });
       res.status(201).json(toOrderDTO(order));
     }),

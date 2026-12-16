@@ -84,6 +84,7 @@ export async function register(req, res) {
       email: user.email,
       fullName: user.fullName,
       phone: user.phone,
+      shippingAddress: user.shippingAddress,
       avatarUrl: user.avatarUrl,
       role: user.role,
       token
@@ -133,6 +134,7 @@ export async function login(req, res) {
       email: user.email,
       fullName: user.fullName,
       phone: user.phone,
+      shippingAddress: user.shippingAddress,
       avatarUrl: user.avatarUrl,
       role: user.role,
       token
@@ -170,7 +172,7 @@ export async function getMe(req, res) {
 }
 
 export async function updateMe(req, res) {
-  const { fullName, phone, avatarUrl } = req.body ?? {};
+  const { fullName, phone, avatarUrl, shippingAddress } = req.body ?? {};
 
   if (avatarUrl !== undefined && (!isValidHttpUrl(avatarUrl) || avatarUrl?.length > 2048)) {
     return validationError(res, 'avatarUrl must use http or https protocol');
@@ -179,8 +181,13 @@ export async function updateMe(req, res) {
   if (fullName !== undefined && (typeof fullName !== 'string' || !fullName.trim() || fullName.trim().length > 120)) {
     return validationError(res, 'fullName must have between 1 and 120 characters');
   }
-  if (phone != null && (typeof phone !== 'string' || phone.length > 30)) {
-    return validationError(res, 'phone must be a string with at most 30 characters');
+  const normalizedPhone = typeof phone === 'string' ? phone.trim().replace(/[ .-]/g, '') : phone;
+  if (phone != null && (typeof normalizedPhone !== 'string' || !/^\+?\d{8,15}$/.test(normalizedPhone))) {
+    return validationError(res, 'Số điện thoại phải có từ 8 đến 15 chữ số.');
+  }
+  if (shippingAddress != null && (typeof shippingAddress !== 'string' ||
+      shippingAddress.trim().length < 5 || shippingAddress.trim().length > 255)) {
+    return validationError(res, 'Địa chỉ nhận hàng phải có từ 5 đến 255 ký tự.');
   }
   const existing = await getUserById(req.user.sub);
   if (!existing) {
@@ -204,7 +211,8 @@ export async function updateMe(req, res) {
 
   const user = await updateUserProfile(req.user.sub, {
     ...(fullName ? { fullName: String(fullName).trim() } : {}),
-    ...(phone !== undefined ? { phone } : {}),
+    ...(phone !== undefined ? { phone: normalizedPhone } : {}),
+    ...(shippingAddress !== undefined ? { shippingAddress: shippingAddress?.trim() ?? null } : {}),
     ...(avatarUrl !== undefined ? { avatarUrl } : {})
   });
 

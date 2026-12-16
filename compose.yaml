@@ -120,6 +120,7 @@ services:
       CART_SERVICE_URL: http://cart-service:3003
       PRODUCT_SERVICE_URL: http://product-service:3002
       PAYMENT_SERVICE_URL: http://payment-service:3005
+      USER_SERVICE_URL: http://user-service:3001
       REQUEST_TIMEOUT_MS: "5000"
     depends_on:
       postgres:
@@ -148,6 +149,13 @@ services:
       PAYMENT_DEMO_DELAY_MS: ${PAYMENT_DEMO_DELAY_MS:-300}
       PAYMENT_DEMO_FAIL_RATE: ${PAYMENT_DEMO_FAIL_RATE:-0}
       PAYMENT_DEMO_MAX_AMOUNT: ${PAYMENT_DEMO_MAX_AMOUNT:-}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-demo}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_PAY_URL: ${VNPAY_PAY_URL:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-}
+      VNPAY_FRONTEND_URL: ${VNPAY_FRONTEND_URL:-}
+      VNPAY_SERVER_IP: ${VNPAY_SERVER_IP:-127.0.0.1}
     depends_on:
       postgres:
         condition: service_healthy

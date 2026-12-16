@@ -13,10 +13,11 @@ const prisma = require('./lib/prisma');
 const cartClient = require('./clients/cart.client');
 const productClient = require('./clients/product.client');
 const paymentClient = require('./clients/payment.client');
+const userClient = require('./clients/user.client');
 const { createOrderService } = require('./services/order.service');
 const { createApp } = require('./app');
 
-const orderService = createOrderService({ prisma, cartClient, productClient, paymentClient });
+const orderService = createOrderService({ prisma, cartClient, productClient, paymentClient, userClient });
 const app = createApp({ orderService });
 
 const server = app.listen(env.port, process.env.SERVICE_HOST, () => {

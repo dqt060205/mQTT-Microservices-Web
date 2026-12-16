@@ -1,4 +1,5 @@
 import { ApiError } from '../utils/api-error.js';
+import { isIP } from 'node:net';
 import { asyncHandler } from '../utils/async-handler.js';
 import {
   validateCreatePayment,
@@ -9,23 +10,41 @@ import {
 
 export function createPaymentController({ paymentService, cancelOrder }) {
   return {
-    // Contract with order-service: POST { orderId, amount } -> { id, status: 'SUCCESS' | 'FAILED', ... }
+    // A Sandbox payment can stay pending until VNPAY confirms the result.
     // The body is the payment itself (no { success, data } wrapper).
     create: asyncHandler(async (req, res) => {
-      const { userId, ...body } = req.body ?? {};
+      const { userId, clientIp, ...body } = req.body ?? {};
       if (typeof userId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(userId)) {
         throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid order owner.');
+      }
+      if (clientIp !== undefined && (typeof clientIp !== 'string' || !isIP(clientIp))) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid client IP.');
       }
       const input = validateCreatePayment(body);
       const idempotencyKey = validateIdempotencyKey(`order:${input.orderId}`);
 
       const { payment, created } = await paymentService.createPayment({
         userId,
+        clientIp,
         ...input,
         idempotencyKey
       });
 
       res.status(created ? 201 : 200).json(payment);
+    }),
+
+    sandboxIpn: async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      try {
+        res.json(await paymentService.confirmSandboxPayment(req.query));
+      } catch {
+        res.json({ RspCode: '99', Message: 'Payment update unavailable' });
+      }
+    },
+
+    sandboxReturn: asyncHandler(async (req, res) => {
+      res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
+      res.redirect(303, await paymentService.sandboxReturnLocation(req.query));
     }),
 
     list: asyncHandler(async (req, res) => {

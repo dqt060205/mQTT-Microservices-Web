@@ -57,7 +57,7 @@ export default function Header() {
 
         {user ? (
           <div className="navitem">
-            <small>Chào {user.name?.split(' ')[0] || 'bạn'}</small>
+            <Link to="/profile"><b>Hồ sơ</b></Link>
             <button className="linkbtn" onClick={() => { signOut(); navigate('/'); }}>Đăng xuất</button>
           </div>
         ) : (

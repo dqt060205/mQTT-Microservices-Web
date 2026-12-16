@@ -15,7 +15,7 @@ const ERROR_LABELS = {
 function errorMessage(data, status) {
   const nested = typeof data?.error === 'string' ? data.error : data?.error?.message;
   const message = data?.message || nested || '';
-  if (/^(Linh kiện không còn|Đang chờ|Yêu cầu đã được|Quá nhiều|Đã vượt quá|Request bị|Ảnh |Không đọc được ảnh)/.test(message)) return message;
+  if (/^(Linh kiện không còn|Đang chờ|Yêu cầu đã được|Quá nhiều|Đã vượt quá|Request bị|Ảnh |Không đọc được ảnh|Hãy cập nhật họ tên|Số điện thoại phải|Địa chỉ nhận hàng phải)/.test(message)) return message;
   if (data?.error?.code === 'USER_EXISTS') return 'Địa chỉ email này đã được đăng ký.';
   if (/available stock|quantity that is no longer available/i.test(message)) return 'Số lượng yêu cầu vượt quá tồn kho khả dụng.';
   if (/move.*products.*categor/i.test(message)) return 'Hãy chuyển các sản phẩm sang danh mục khác trước khi xóa.';
@@ -76,6 +76,7 @@ export const register = async ({ name, email, password }) => {
   return login(sanitizeText(email), password);
 };
 export const me = async () => toUser(unwrap(await request('/users/me')));
+export const updateProfile = async (profile) => toUser(unwrap(await request('/users/me', { method: 'PATCH', body: profile })));
 
 // ---- products & categories ----
 const SORTS = {
@@ -220,6 +221,7 @@ export const createOrder = (shipping = {}, idempotencyKey) =>
 export const listOrders = async () => toList(await request('/orders?limit=50'));
 export const listOrderPage = (filters) => request(`/orders?${query(filters)}`);
 export const getOrder = (id) => request(`/orders/${encodeURIComponent(id)}`);
+export const getPayment = (id) => request(`/payments/${encodeURIComponent(id)}`);
 export const cancelOrder = (id) => request(`/orders/${encodeURIComponent(id)}/cancel`, { method: 'PATCH' });
 export const adminListOrders = (filters) => request(`/orders/all?${query(filters)}`);
 export const rejectOrder = (id, reason) => request(`/orders/${encodeURIComponent(id)}/reject`, { method: 'PATCH', body: { reason } });

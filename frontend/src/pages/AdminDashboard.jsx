@@ -44,7 +44,7 @@ export default function AdminDashboard() {
   const metrics = data && [
     ['Tổng doanh thu', formatPrice(data.totalRevenue)], ['Doanh thu tháng chọn', formatPrice(data.revenue)],
     ['Doanh thu tháng trước', formatPrice(data.previousRevenue)], ['Tăng trưởng', data.growth == null ? '—' : `${data.growth}%`],
-    ['Tổng số đơn', data.allOrders], ['Đơn hàng tháng chọn', data.totalOrders], ['Chờ duyệt', (data.statuses.PAID ?? 0)],
+    ['Tổng số đơn', data.allOrders], ['Đơn hàng tháng chọn', data.totalOrders], ['Chờ duyệt', (data.statuses.PAID ?? 0) + (data.statuses.AWAITING_APPROVAL ?? 0)],
     ['Đã duyệt', (data.statuses.APPROVED ?? 0) + (data.statuses.PROCESSING ?? 0)],
     ['Đang giao', data.statuses.SHIPPED ?? 0], ['Hoàn thành', data.statuses.DELIVERED ?? 0],
     ['Từ chối hoặc hủy', (data.statuses.REJECTED ?? 0) + (data.statuses.CANCELLED ?? 0)],

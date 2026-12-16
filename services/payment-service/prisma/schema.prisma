@@ -8,6 +8,7 @@ datasource db {
 }
 
 enum PaymentStatus {
+  PENDING
   SUCCESS
   FAILED
   REFUNDED
@@ -23,6 +24,8 @@ model Payment {
   status         PaymentStatus
   provider       String        @default("demo") @db.VarChar(40)
   providerRef    String?       @map("provider_ref") @db.VarChar(120)
+  paymentUrl     String?       @map("payment_url")
+  expiresAt      DateTime?     @map("expires_at")
   failureReason  String?       @map("failure_reason") @db.VarChar(120)
   idempotencyKey String?       @unique @map("idempotency_key") @db.VarChar(100)
   refundedAt     DateTime?     @map("refunded_at")

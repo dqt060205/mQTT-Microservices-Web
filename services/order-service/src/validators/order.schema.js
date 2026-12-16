@@ -1,11 +1,12 @@
 const { z } = require('zod');
 
-const ORDER_STATUSES = ['PENDING', 'PAID', 'PAYMENT_FAILED', 'APPROVED', 'PROCESSING', 'REJECTED', 'CANCELLED', 'SHIPPED', 'DELIVERED'];
+const ORDER_STATUSES = ['PENDING', 'AWAITING_APPROVAL', 'PAID', 'PAYMENT_FAILED', 'APPROVED', 'PROCESSING', 'REJECTED', 'CANCELLED', 'SHIPPED', 'DELIVERED'];
 
 const createOrderSchema = z.object({
   shippingName: z.string().trim().min(1).max(100).default('Đơn hàng demo'),
   shippingPhone: z.string().trim().min(8).max(20).optional().transform((value) => value ?? ''),
   shippingAddress: z.string().trim().min(5).max(255).optional().transform((value) => value ?? ''),
+  paymentMethod: z.enum(['ONLINE', 'COD']).optional(),
 });
 
 const listOrdersQuerySchema = z.object({

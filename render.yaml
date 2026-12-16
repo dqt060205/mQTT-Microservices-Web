@@ -96,6 +96,11 @@ services:
       - fromGroup: mqtt-linhkien-btl-shared
       - key: DATABASE_URL
         sync: false
+      - key: USER_SERVICE_URL
+        fromService:
+          name: mqtt-linhkien-btl-user
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
       - key: CART_SERVICE_URL
         fromService:
           name: mqtt-linhkien-btl-cart

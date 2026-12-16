@@ -17,11 +17,13 @@
 ## Kiểm soát hiện tại
 
 - User Service băm mật khẩu bằng bcryptjs; DTO hồ sơ dùng trường được chọn và không xuất giá trị băm. JWT Bearer HS256 có hạn và frontend giữ trong `localStorage`. Quyền định danh theo JWT và kiểm tra sở hữu ở backend. Hộp điều hướng Admin chỉ là điều khiển giao diện.
+- Địa chỉ nhận hàng chỉ được sửa và đọc qua hồ sơ của chính chủ. Order lấy bản chụp theo JWT, giới hạn truy cập đơn theo chủ đơn và Admin. Chỉ Admin được duyệt đơn và xác nhận thu tiền COD mô phỏng. Dùng thông tin nhận hàng mẫu khi trình bày đồ án.
 - Bản online nhận API công khai qua Gateway và dùng khóa `RENDER_SERVICE_KEY` để bảo vệ cổng HTTPS của sáu service nghiệp vụ. Gateway gỡ header xác thực service do client gửi và dùng giá trị cấu hình. Xác thực JWT, quyền sở hữu, quyền Admin và khóa `INTERNAL_API_KEY` áp dụng tiếp trong từng service. [Cấu hình online](deploy-online.md)
 - Gateway giới hạn request chung và riêng với đăng nhập/đăng ký, cấu hình CORS và kiểm tra Origin/Referer cho request thay đổi dữ liệu khi có các header đó. Nginx gửi CSP, giới hạn nguồn script và trình phát iframe. Kiểm tra phân quyền ở mỗi service vẫn bắt buộc.
 - Nội dung review/tutorial được render bằng JSX dạng text. URL và YouTube ID có kiểm tra riêng. Prisma dựng cấu trúc truy vấn phía server; SQL báo cáo và khóa Payment dùng tham số. Review công khai chỉ chọn thông tin hiển thị, điểm, nội dung và mốc thời gian.
 - Product chỉ cho Admin ghi ảnh. Ảnh tải lên được giới hạn kích thước, kiểm tra và mã hóa lại thành JPEG tại backend. Endpoint đọc phục vụ kiểu `image/jpeg` trên đường dẫn do ứng dụng sinh. Backend không tải ảnh từ URL do người dùng nhập. [Hợp đồng API](api-design.md)
 - Gateway không định tuyến `/internal`. Các nhóm thao tác nội bộ của Product, Order, Payment và Cart đều kiểm tra khóa. Tài liệu chỉ ghi tên biến môi trường hoặc tên header phục vụ cấu hình, không ghi giá trị.
+- Payment xác minh HMAC-SHA512, merchant, mã giao dịch và số tiền đối với kết quả VNPAY Sandbox. IPN ghi trạng thái có điều kiện trên bản ghi đang chờ. Return URL đưa người dùng về frontend để đọc kết quả đã lưu. Gateway ghi log callback theo đường dẫn để tránh lưu query thanh toán. [Luồng VNPAY Sandbox](vnpay-sandbox.md)
 - [Script dry-run](../tools/audit-stored-content.mjs) quét Product, User và Tutorial theo URL DB được cung cấp. Báo cáo chỉ xuất ID, trường và loại dấu hiệu. Cần rà thủ công để phân biệt văn bản hợp lệ và nội dung cần kiểm duyệt. Dùng quyền đọc và DB được phép khi chạy.
 
 ## Vấn đề còn mở

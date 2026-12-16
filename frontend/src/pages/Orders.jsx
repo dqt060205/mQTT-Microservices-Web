@@ -5,9 +5,10 @@ import ProductImage from '../components/ProductImage.jsx';
 import OrderSummary from '../components/OrderSummary.jsx';
 import ListContinuation, { useInfiniteList } from '../components/ListContinuation.jsx';
 import { formatDate, formatPrice } from '../utils/format.js';
-import { ORDER_LABELS as LABEL } from '../utils/orders.js';
+import { ORDER_LABELS as LABEL, sandboxCheckoutUrl } from '../utils/orders.js';
+import { useCart } from '../context/CartContext.jsx';
 
-const CANCELLABLE = ['PENDING', 'PAYMENT_FAILED', 'PAID', 'APPROVED', 'PROCESSING'];
+const CANCELLABLE = ['PENDING', 'AWAITING_APPROVAL', 'PAYMENT_FAILED', 'PAID', 'APPROVED', 'PROCESSING'];
 
 const TABS = [
   ['ALL', 'Tất cả'],
@@ -69,7 +70,7 @@ function OrderList() {
         <div className="panel center">
           <div className="empty-icon">📋</div>
           <h2>Bạn chưa có đơn hàng nào</h2>
-          <p>Các đơn hàng sau khi thanh toán sẽ xuất hiện tại đây để bạn theo dõi.</p>
+          <p>Đơn hàng đã đặt sẽ xuất hiện tại đây để bạn theo dõi.</p>
           <Link to="/" className="btn btn-yellow">Bắt đầu mua sắm</Link>
         </div>
       )}
@@ -101,7 +102,7 @@ function OrderList() {
                 {o.shippingAddress ? `📍 Giao tới: ${o.shippingAddress}` : ''}
                 {o.shippingPhone ? ` (${o.shippingPhone})` : ''}
               </small>
-              {o.rejectionReason && <small>Lý do từ chối · {o.rejectionReason}</small>}
+              {o.rejectionReason && <small>{o.status === 'CANCELLED' ? 'Lý do hủy' : 'Lý do từ chối'} · {o.rejectionReason}</small>}
               {!o.processing && CANCELLABLE.includes(o.status) && (
                 <button className="btn btn-light" onClick={() => cancel(o.id)}>Hủy đơn hàng</button>
               )}
@@ -117,18 +118,69 @@ function OrderList() {
 
 function OrderDetail({ id }) {
   const [order, setOrder] = useState(null);
+  const [payment, setPayment] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const { refresh } = useCart();
   useEffect(() => {
     let active = true;
     api.getOrder(id).then((value) => active && setOrder(value)).catch((err) => active && setError(err.message));
     return () => { active = false; };
   }, [id]);
 
+  const paymentPending = order?.status === 'PENDING';
+  const pendingPaymentId = paymentPending ? order.paymentId : null;
+  useEffect(() => {
+    if (!paymentPending) return;
+    let active = true;
+    let timer;
+    let attempts = 0;
+    if (pendingPaymentId && api.getPayment) {
+      api.getPayment(pendingPaymentId).then((value) => {
+        if (active) setPayment(value);
+      }).catch(() => {});
+    }
+    const check = async () => {
+      attempts++;
+      try {
+        const value = await api.getOrder(id);
+        if (!active) return;
+        setOrder(value);
+        if (value.status !== 'PENDING') return;
+      } catch {
+        // Continue checking after a temporary network error.
+      }
+      if (active && attempts < 10) timer = setTimeout(check, 4000);
+    };
+    timer = setTimeout(check, 4000);
+    return () => { active = false; clearTimeout(timer); };
+  }, [id, paymentPending, pendingPaymentId]);
+
+  useEffect(() => {
+    if (!order?.status || order.status === 'PENDING' || order.processing) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('mqtt_checkout') ?? 'null');
+      if (saved?.orderId === id) sessionStorage.removeItem('mqtt_checkout');
+    } catch {
+      // The order remains readable if the browser disables session storage.
+    }
+    if (['PAID', 'AWAITING_APPROVAL'].includes(order.status)) refresh();
+  }, [id, order?.status, order?.processing, refresh]);
+
+  const checkoutUrl = pendingPaymentId && payment?.id === pendingPaymentId &&
+    payment.status === 'PENDING' && new Date(payment.expiresAt) > new Date()
+    ? sandboxCheckoutUrl(payment.paymentUrl) : null;
+
   async function act(action) {
     setBusy(true);
     setError('');
-    try { setOrder(await action(id)); }
+    try {
+      const updated = await action(id);
+      setOrder(updated);
+      if (updated.status === 'PENDING' && updated.paymentId && api.getPayment) {
+        setPayment(await api.getPayment(updated.paymentId));
+      }
+    }
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -140,6 +192,9 @@ function OrderDetail({ id }) {
       {error && <p className="state error" role="alert">{error}</p>}
       {order && <section className="panel">
         <OrderSummary order={order} />
+        {checkoutUrl && <a className="btn btn-yellow" href={checkoutUrl}>Tiếp tục thanh toán Sandbox</a>}
+        {pendingPaymentId && payment?.provider === 'vnpay-sandbox' && payment.status === 'PENDING' && !checkoutUrl &&
+          <p className="hint">Link thanh toán đã hết hạn. Hệ thống đang chờ xác nhận từ VNPAY.</p>}
         {order.processing && <button type="button" disabled={busy} className="btn btn-light" onClick={() => act(api.getOrder)}>Tải lại</button>}
         {!order.processing && CANCELLABLE.includes(order.status) && (
           <button type="button" disabled={busy} className="btn btn-light"

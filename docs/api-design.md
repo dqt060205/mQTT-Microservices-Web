@@ -92,7 +92,7 @@ Mặc định **500 request / 15 phút / IP** (`RATE_LIMIT_MAX`, `RATE_LIMIT_WIN
 | POST | `/api/users/register` | Public | Đăng ký, trả luôn token |
 | POST | `/api/users/login` | Public | Đăng nhập |
 | GET | `/api/users/me` | User | Hồ sơ của chính mình |
-| PATCH | `/api/users/me` | User | Cập nhật hồ sơ |
+| PATCH | `/api/users/me` | User | Cập nhật hồ sơ của chính mình, gồm `fullName`, `phone`, `shippingAddress` và `avatarUrl` tùy chọn. Hồ sơ cũ có thể có địa chỉ `null`. |
 
 ### POST `/api/users/register`
 
@@ -251,7 +251,7 @@ Lỗi thường gặp gồm `400` khi body sai, `404` khi sản phẩm hoặc d�
 | PATCH | `/api/products/:id` | Admin. Sửa thông tin, `isActive` và `lowStockThreshold`. |
 | DELETE | `/api/products/:id` | Admin. Chuyển sang ngừng kinh doanh. Snapshot trong đơn cũ vẫn dùng được. |
 | GET / POST | `/api/products/:id/inventory` | Admin. Đọc lịch sử phân trang hoặc ghi `{ delta, reason, expectedStock? }`. `expectedStock` bảo vệ điều chỉnh theo số lượng đã đọc. |
-| POST | `/api/orders` | User. Body `{}` cho checkout mô phỏng. Có thể gửi `Idempotency-Key` dạng UUID để thử lại an toàn. Các trường địa chỉ cũ vẫn là trường tùy chọn. |
+| POST | `/api/orders` | User. Body `{ paymentMethod: "ONLINE" hoặc "COD" }`, mặc định `ONLINE`. Có thể gửi `Idempotency-Key` dạng UUID. Order đọc hồ sơ từ User Service. Hồ sơ thiếu thông tin nhận hàng trả `409` trước khi giữ kho. Các trường địa chỉ cũ được nhận để tương thích request nhưng thông tin lưu lấy từ hồ sơ. |
 | GET | `/api/orders`, `/api/orders/:id` | User xem đơn của mình. Admin có thể xem chi tiết mọi đơn. |
 | GET | `/api/orders/all` | Admin. Phân trang, lọc `search` theo đầu mã đơn, `status`, `userId`, `from` và `to` dạng ISO 8601. |
 | PATCH | `/api/orders/:id/status` | Admin. Body `{ status }`, chuyển theo state machine. |
@@ -268,6 +268,8 @@ Giá của từng dòng đơn được chụp lúc checkout. Order lưu bước 
 
 Trạng thái đơn từ `PENDING` sang `PAID` (chờ duyệt) hoặc `PAYMENT_FAILED`. Đơn đã thanh toán tiếp tục `APPROVED → PROCESSING → SHIPPED → DELIVERED`, hoặc đi từ `APPROVED` thẳng sang `SHIPPED` khi bỏ qua bước chuẩn bị. Đơn mới hết hàng có thể được ghi `REJECTED`. API trả riêng `paymentStatus`, `shippingStatus`, `processing`, `history` và `rejectionReason`. Nếu yêu cầu hủy đã được ghi nhưng chưa hoàn tiền hoặc hoàn kho xong, order tiếp tục xử lý nền và phản hồi có thể là `502`.
 
+Đơn `COD` chuyển sang `AWAITING_APPROVAL` sau khi giữ kho, với `paymentStatus: PENDING`. Admin duyệt bằng API trạng thái hiện có, rồi xác nhận `DELIVERED` để đồng thời ghi nhận `paymentStatus: SUCCESS` và thời điểm hoàn thành. Đơn COD bị hủy hoặc từ chối được hoàn tồn và ghi `paymentStatus: CANCELLED`. Order tự ghi trạng thái thu tiền mô phỏng của COD trong Order DB.
+
 Doanh thu chỉ lấy đơn `DELIVERED` và giá snapshot. Biểu đồ tháng dùng `completedAt` theo múi giờ `Asia/Ho_Chi_Minh`. Tổng doanh thu bao gồm cả đơn hoàn thành cũ thiếu ngày hoàn thành. Các đơn này được đếm riêng và chưa phân bổ vào biểu đồ tháng.
 
 ## 6. Thanh toán và vận chuyển mô phỏng
@@ -278,13 +280,19 @@ Các endpoint dưới đây được gọi giữa các service qua `X-Internal-K
 
 | Endpoint | Caller và dữ liệu |
 |---|---|
-| `POST /internal/payments` | Order → Payment. Body `{ orderId, userId, amount }` lấy từ đơn đã lưu. Trả giao dịch demo theo mã đơn. |
+| `POST /internal/payments` | Order → Payment. Body `{ orderId, userId, amount, clientIp? }` lấy dữ liệu nghiệp vụ từ đơn đã lưu. Trả giao dịch của provider theo mã đơn. |
+| `GET /api/payments/vnpay/ipn` | Callback VNPAY Sandbox qua Gateway. Xác minh chữ ký, mã giao dịch, merchant và số tiền. |
+| `GET /api/payments/vnpay/return` | Kiểm tra kết quả điều hướng rồi đưa trình duyệt về chi tiết đơn. |
 | `POST /internal/payments/:id/refund` | Order → Payment. Hoàn tiền mô phỏng và trả lại kết quả đã ghi nếu yêu cầu được gửi lại. |
 | `POST /internal/products/stock/reserve` | Order → Product. Body `{ orderId, items }`. Giữ toàn bộ dòng hoặc rollback. |
 | `POST /internal/products/stock/confirm` | Order → Product. Body `{ orderId }`. Xác nhận đang giữ khi duyệt đơn. |
 | `POST /internal/products/stock/release` | Order → Product. Body `{ orderId, items, legacy? }`. Giải phóng một lần theo mã đơn. |
 | `POST /internal/cart/checkout` | Order → Cart. Body `{ userId, items }`, mỗi item gồm `id`, `quantity`, `updatedAt` để nhận diện dòng giỏ chưa bị thay đổi. |
 | `GET /internal/orders/purchase` | Product → Order. Query `userId`, `productId`. Trả `{ verified }` khi có đơn hoàn thành. |
+
+Khi bật Sandbox, Payment có thể trả `PENDING` cùng `paymentUrl` và `expiresAt`. `POST /api/orders` có thể trả thêm `paymentUrl` để frontend chuyển tới VNPAY. Chủ đơn có thể dùng `GET /api/payments/:id` để lấy lại link còn hạn. Callback được bật theo cấu hình provider. [Thiết lập demo VNPAY](vnpay-sandbox.md)
+
+Order gọi thêm `GET /api/users/me` tại User Service bằng JWT của người đặt. Dịch vụ lấy họ tên, điện thoại và địa chỉ từ hồ sơ đã được xác thực, rồi lưu bản chụp theo đơn. `USER_SERVICE_URL` cấu hình riêng cho Compose và Render.
 
 ## 7. Tutorial Service — `/api/tutorials`
 

@@ -16,9 +16,13 @@ export function createServiceProxy(serviceDef) {
     timeout: config.proxyTimeout,
     proxyTimeout: config.proxyTimeout,
     on: {
-      proxyReq: (proxyReq) => {
+      proxyReq: (proxyReq, req) => {
         proxyReq.removeHeader('x-internal-key');
         proxyReq.removeHeader('x-service-key');
+        proxyReq.removeHeader('x-checkout-client-ip');
+        if (serviceDef.id === 'order-service' && req.method === 'POST' && req.ip) {
+          proxyReq.setHeader('X-Checkout-Client-IP', req.ip);
+        }
         if (process.env.RENDER_SERVICE_KEY) proxyReq.setHeader('X-Service-Key', process.env.RENDER_SERVICE_KEY);
       },
       error: (err, req, res) => {

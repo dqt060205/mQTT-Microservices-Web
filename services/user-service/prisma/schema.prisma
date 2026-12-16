@@ -18,6 +18,7 @@ model User {
   passwordHash String   @map("password_hash") @db.VarChar(255)
   fullName     String   @map("full_name") @db.VarChar(120)
   phone        String?  @db.VarChar(30)
+  shippingAddress String? @map("shipping_address") @db.VarChar(255)
   avatarUrl    String?  @map("avatar_url") @db.VarChar(2048)
   role         Role     @default(USER)
   isActive     Boolean  @default(true) @map("is_active")

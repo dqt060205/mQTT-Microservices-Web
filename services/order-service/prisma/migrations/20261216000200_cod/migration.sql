@@ -1,0 +1,5 @@
+ALTER TYPE "OrderStatus" ADD VALUE 'AWAITING_APPROVAL';
+ALTER TYPE "OrderOperation" ADD VALUE 'APPROVE';
+
+CREATE TYPE "OrderPaymentMethod" AS ENUM ('ONLINE', 'COD');
+ALTER TABLE "Order" ADD COLUMN "paymentMethod" "OrderPaymentMethod" NOT NULL DEFAULT 'ONLINE';

@@ -2,6 +2,7 @@
 // Demo account: demo@mqtt.dev / demo1234
 import { getToken } from './token';
 import { CATEGORIES } from '../utils/format.js';
+import { hasShippingProfile } from '../utils/profile.js';
 
 const delay = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const read = (k, d) => {
@@ -81,6 +82,14 @@ export async function register({ name, email, password }) {
 export async function me() {
   await delay(50);
   return publicUser(currentUser());
+}
+
+export async function updateProfile({ fullName, phone, shippingAddress }) {
+  const user = currentUser();
+  const updated = { ...user, name: fullName, phone: phone.replace(/[ .-]/g, ''), shippingAddress };
+  if (!hasShippingProfile(updated)) throw fail('Hãy nhập họ tên, số điện thoại và địa chỉ nhận hàng.', 400);
+  write('mqtt_mock_users', users().map((row) => row.id === user.id ? updated : row));
+  return publicUser(updated);
 }
 
 // ---- products & tutorials ----
@@ -210,9 +219,10 @@ export async function removeCartItem(itemId) {
 }
 
 // ---- orders (mirrors order-service behaviour) ----
-export async function createOrder(shipping) {
+export async function createOrder({ paymentMethod = 'ONLINE' } = {}) {
   await delay(500);
   const user = currentUser();
+  if (!hasShippingProfile(user)) throw fail('Hãy cập nhật hồ sơ trước khi đặt hàng.', 409);
   const cart = read(cartKey(), []);
   if (!cart.length) throw fail('Giỏ hàng đang trống');
   const items = cart.map((i) => {
@@ -224,9 +234,13 @@ export async function createOrder(shipping) {
   const order = {
     id: crypto.randomUUID(),
     userId: user.id,
-    status: 'PAID',
+    status: paymentMethod === 'COD' ? 'AWAITING_APPROVAL' : 'PAID',
+    paymentMethod,
+    paymentStatus: paymentMethod === 'COD' ? 'PENDING' : 'SUCCESS',
     totalAmount: items.reduce((s, i) => s + i.unitPrice * i.quantity, 0),
-    ...shipping,
+    shippingName: user.name,
+    shippingPhone: user.phone,
+    shippingAddress: user.shippingAddress,
     items,
     createdAt: new Date().toISOString(),
   };
@@ -245,10 +259,11 @@ export async function cancelOrder(id) {
   const orders = read('mqtt_mock_orders', []);
   const order = orders.find((o) => o.id === id && o.userId === user.id);
   if (!order) throw fail('Không tìm thấy đơn hàng', 404);
-  if (!['PENDING', 'PAYMENT_FAILED', 'PAID'].includes(order.status)) {
+  if (!['PENDING', 'AWAITING_APPROVAL', 'PAYMENT_FAILED', 'PAID'].includes(order.status)) {
     throw fail(`Trạng thái hiện tại không cho phép hủy đơn`, 409);
   }
   order.status = 'CANCELLED';
+  if (order.paymentMethod === 'COD') order.paymentStatus = 'CANCELLED';
   write('mqtt_mock_orders', orders);
   return order;
 }

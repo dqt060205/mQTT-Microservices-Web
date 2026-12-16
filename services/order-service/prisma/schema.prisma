@@ -9,6 +9,7 @@ datasource db {
 
 enum OrderStatus {
   PENDING        // created, waiting for payment result
+  AWAITING_APPROVAL
   PAID           // payment succeeded
   PAYMENT_FAILED // payment failed or payment service unavailable
   APPROVED
@@ -26,6 +27,12 @@ enum OrderOperation {
   CLEAR_CART
   CANCEL
   REJECT
+  APPROVE
+}
+
+enum OrderPaymentMethod {
+  ONLINE
+  COD
 }
 
 model Order {
@@ -36,6 +43,7 @@ model Order {
   shippingName    String
   shippingPhone   String
   shippingAddress String
+  paymentMethod   OrderPaymentMethod @default(ONLINE)
   paymentId       String?
   paymentStatus   String?
   completedAt     DateTime?

@@ -2,9 +2,9 @@ const { createHash } = require('node:crypto');
 const { AppError } = require('../lib/errors');
 const { createRevenueReport } = require('./revenue.service');
 
-const CANCELLABLE = ['PENDING', 'PAYMENT_FAILED', 'PAID', 'APPROVED', 'PROCESSING'];
+const CANCELLABLE = ['PENDING', 'AWAITING_APPROVAL', 'PAYMENT_FAILED', 'PAID', 'APPROVED', 'PROCESSING'];
 const STATUS_TRANSITIONS = {
-  APPROVED: ['PAID'],
+  APPROVED: ['PAID', 'AWAITING_APPROVAL'],
   PROCESSING: ['APPROVED'],
   SHIPPED: ['APPROVED', 'PROCESSING'],
   DELIVERED: ['SHIPPED'],
@@ -12,7 +12,7 @@ const STATUS_TRANSITIONS = {
 const toStockItems = (items) => items.map(({ productId, quantity }) => ({ productId, quantity }));
 const include = { items: true, history: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } };
 
-function createOrderService({ prisma, cartClient, productClient, paymentClient, logger = console }) {
+function createOrderService({ prisma, cartClient, productClient, paymentClient, userClient, logger = console }) {
   async function loadLine(cartItem, token) {
     const { productId, quantity } = cartItem;
     let product;
@@ -45,10 +45,11 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     });
   }
 
-  async function resumeOrder(id, reportStockError = false) {
+  async function resumeOrder(id, reportStockError = false, clientIp) {
     let order = await readOrder(id);
     while (order?.operation) {
       const items = toStockItems(order.items);
+      const cashOnDelivery = order.paymentMethod === 'COD';
       switch (order.operation) {
         case 'RESERVE':
           try {
@@ -57,23 +58,36 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
             if (![404, 409].includes(error.upstreamStatus ?? error.status)) throw error;
             const changed = await advance(order, {
               status: 'REJECTED', operation: null, rejectionReason: 'Linh kiện không còn đủ để giữ hàng.',
+              ...(cashOnDelivery ? { paymentStatus: 'CANCELLED' } : {}),
             }, null, 'Linh kiện không còn đủ để giữ hàng.');
             if (changed && reportStockError) throw new AppError(409, 'Linh kiện không còn đủ để giữ hàng.');
             break;
           }
-          await advance(order, { operation: 'PAY' });
+          await advance(order, cashOnDelivery
+            ? { status: 'AWAITING_APPROVAL', operation: 'CLEAR_CART' }
+            : { operation: 'PAY' });
           break;
         case 'PAY': {
-          const payment = await paymentClient.pay({ orderId: id, userId: order.userId, amount: Number(order.totalAmount) });
+          const payment = await paymentClient.pay({
+            orderId: id, userId: order.userId, amount: Number(order.totalAmount), ...(clientIp ? { clientIp } : {}),
+          });
+          if (payment?.id && payment.status === 'PENDING') {
+            if (!order.paymentId) await advance(order, { paymentId: payment.id });
+            const latest = await readOrder(id);
+            return latest?.status === 'PENDING' && latest.operation === 'PAY' && payment.paymentUrl
+              ? { ...latest, paymentUrl: payment.paymentUrl } : latest;
+          }
           if (!payment?.id || !['SUCCESS', 'FAILED'].includes(payment.status)) {
             throw new AppError(503, 'Đang chờ đối soát thanh toán demo.');
           }
           const paid = payment.status === 'SUCCESS';
+          const expired = payment.status === 'FAILED' && payment.failureReason === 'VNPAY_EXPIRED';
           await advance(order, {
-            status: paid ? 'PAID' : 'PAYMENT_FAILED',
+            status: paid ? 'PAID' : expired ? 'CANCELLED' : 'PAYMENT_FAILED',
             paymentId: payment.id,
             paymentStatus: payment.status,
             operation: paid ? 'CLEAR_CART' : 'RELEASE_FAILED',
+            ...(expired ? { rejectionReason: 'Đã hủy tự động do quá thời hạn thanh toán VNPAY.' } : {}),
           });
           break;
         }
@@ -85,6 +99,10 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
           await productClient.releaseStock(items, id);
           await advance(order, { operation: null });
           break;
+        case 'APPROVE':
+          if (!order.legacyStock) await productClient.confirmStock(id);
+          await advance(order, { status: 'APPROVED', operation: null, operationActor: null }, order.operationActor);
+          break;
         case 'CANCEL':
         case 'REJECT': {
           const paid = order.paymentStatus === 'SUCCESS' || (
@@ -94,7 +112,7 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
           if (order.status !== 'PAYMENT_FAILED') await productClient.releaseStock(items, id, order.legacyStock);
           await advance(order, {
             status: order.operation === 'CANCEL' ? 'CANCELLED' : 'REJECTED',
-            paymentStatus: paid && order.paymentId ? 'REFUNDED' : order.paymentStatus,
+            paymentStatus: cashOnDelivery ? 'CANCELLED' : paid && order.paymentId ? 'REFUNDED' : order.paymentStatus,
             operation: null,
             operationActor: null,
           }, order.operationActor, order.rejectionReason);
@@ -106,9 +124,9 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     return order;
   }
 
-  async function continueCheckout(id) {
+  async function continueCheckout(id, clientIp) {
     try {
-      return await resumeOrder(id, true);
+      return await resumeOrder(id, true, clientIp);
     } catch (error) {
       if (error.status === 409) throw error;
       logger.error(`Checkout for order ${id} will be retried.`);
@@ -116,16 +134,25 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     }
   }
 
-  async function createOrder({ userId, token, shipping, checkoutKey }) {
-    const requestHash = createHash('sha256').update(JSON.stringify(shipping)).digest('hex');
+  async function createOrder({ userId, token, shipping, paymentMethod = 'ONLINE', checkoutKey, clientIp }) {
+    // Preserve the hash for retries from clients that submitted shipping fields before profiles were required.
+    const requestDetails = paymentMethod === 'ONLINE' ? shipping : { paymentMethod };
+    const requestHash = createHash('sha256').update(JSON.stringify(requestDetails)).digest('hex');
     const findPrevious = () => prisma.order.findFirst({ where: { userId, checkoutKey }, include });
     const replay = (order) => {
       if (order.requestHash !== requestHash) throw new AppError(409, 'Checkout key was used with different details');
-      return continueCheckout(order.id);
+      return continueCheckout(order.id, clientIp);
     };
     if (checkoutKey) {
       const previous = await findPrevious();
       if (previous) return replay(previous);
+    }
+    const profile = await userClient.getProfile(token);
+    const shippingName = profile?.fullName?.trim();
+    const shippingPhone = profile?.phone?.trim().replace(/[ .-]/g, '');
+    const shippingAddress = profile?.shippingAddress?.trim();
+    if (profile?.id !== userId || !shippingName || !/^\+?\d{8,15}$/.test(shippingPhone ?? '') || !shippingAddress || shippingAddress.length < 5) {
+      throw new AppError(409, 'Hãy cập nhật họ tên, số điện thoại và địa chỉ nhận hàng trong hồ sơ trước khi đặt hàng.');
     }
     const cart = await cartClient.getCart(token);
     if (!cart?.items?.length) throw new AppError(400, 'Cart is empty');
@@ -139,7 +166,7 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     try {
       order = await prisma.order.create({
         data: {
-          userId, ...shipping, checkoutKey, requestHash,
+          userId, shippingName, shippingPhone, shippingAddress, paymentMethod, checkoutKey, requestHash,
           status: 'PENDING', paymentStatus: 'PENDING', operation: 'RESERVE',
           totalAmount: (totalCents / 100).toFixed(2),
           cartSnapshot: cart.items.map(({ id, quantity, updatedAt }) => ({ id, quantity, updatedAt })),
@@ -153,7 +180,7 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
       if (!previous) throw error;
       return replay(previous);
     }
-    return continueCheckout(order.id);
+    return continueCheckout(order.id, clientIp);
   }
 
   async function listOrders({ userId, page, limit, status, search, from, to }) {
@@ -181,17 +208,17 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     const operation = reject ? 'REJECT' : 'CANCEL';
     const target = reject ? 'REJECTED' : 'CANCELLED';
     if (order.status === target) return order;
-    if (order.operation === operation) return finishStop(id);
-    const allowed = reject ? ['PENDING', 'PAID'] : CANCELLABLE;
+    if (order.operation === operation) return finishOperation(id);
+    const allowed = reject ? ['PENDING', 'AWAITING_APPROVAL', 'PAID'] : CANCELLABLE;
     if (order.operation || !allowed.includes(order.status)) {
       throw new AppError(409, 'Order cannot be cancelled or rejected in its current state');
     }
     const changed = await advance(order, { operation, operationActor: userId, ...(reason ? { rejectionReason: reason } : {}) });
     if (!changed) throw new AppError(409, 'Order status changed. Reload and retry.');
-    return finishStop(id);
+    return finishOperation(id);
   }
 
-  async function finishStop(id) {
+  async function finishOperation(id) {
     try { return await resumeOrder(id); }
     catch { throw new AppError(502, 'Yêu cầu đã được ghi nhận và đang chờ thử lại.'); }
   }
@@ -199,13 +226,18 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
   async function updateStatus({ id, status, userId }) {
     const order = await getOrder({ id, role: 'ADMIN' });
     if (order.status === status) return order;
+    if (status === 'APPROVED' && order.operation === 'APPROVE') return finishOperation(id);
     if (order.operation || !STATUS_TRANSITIONS[status]?.includes(order.status)) {
       throw new AppError(409, `Cannot change status from ${order.status} to ${status}`);
     }
-    if (status === 'APPROVED' && !order.legacyStock) await productClient.confirmStock(id);
-    const changed = await advance(order, { status, ...(status === 'DELIVERED' ? { completedAt: new Date() } : {}) }, userId);
+    const data = status === 'APPROVED' ? { operation: 'APPROVE', operationActor: userId } : { status };
+    if (status === 'DELIVERED') {
+      data.completedAt = new Date();
+      if (order.paymentMethod === 'COD') data.paymentStatus = 'SUCCESS';
+    }
+    const changed = await advance(order, data, userId);
     if (!changed) throw new AppError(409, 'Order status changed. Reload and retry.');
-    return readOrder(id);
+    return status === 'APPROVED' ? finishOperation(id) : readOrder(id);
   }
 
   async function retryPending() {
@@ -215,7 +247,10 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     });
     await Promise.allSettled(orders.map(async ({ id, operation }) => {
       try {
-        await resumeOrder(id);
+        const current = await resumeOrder(id);
+        if (current?.status === 'PENDING' && current.operation === 'PAY' && current.paymentId) {
+          await prisma.order.updateMany({ where: { id, status: 'PENDING', operation: 'PAY' }, data: { updatedAt: new Date() } });
+        }
       } catch {
         logger.error(`Order ${id} is waiting to retry ${operation}.`);
         await prisma.order.updateMany({ where: { id, operation }, data: { updatedAt: new Date() } });

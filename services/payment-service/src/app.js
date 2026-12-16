@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { loadPaymentConfig } from './config/payment.config.js';
 import { createDemoProvider } from './providers/demo.provider.js';
+import { createVnpayProvider } from './providers/vnpay.provider.js';
 import { createPaymentService } from './services/payment.service.js';
 import { createPaymentController } from './controllers/payment.controller.js';
 import { createPaymentRouter } from './routes/payment.routes.js';
@@ -73,15 +74,15 @@ export function buildApp({
   internalApiKey = process.env.INTERNAL_API_KEY,
   cancelOrder = cancelThroughOrder
 }) {
-  const paymentProvider =
-    provider ??
-    createDemoProvider({
-      delayMs: config.demoDelayMs,
-      failRate: config.demoFailRate,
-      maxAmount: config.demoMaxAmount
-    });
+  const demo = createDemoProvider({
+    delayMs: config.demoDelayMs,
+    failRate: config.demoFailRate,
+    maxAmount: config.demoMaxAmount
+  });
+  const paymentProvider = provider ?? (config.sandbox ? createVnpayProvider(config.sandbox) : demo);
+  const refundProvider = config.sandbox ? demo : paymentProvider;
 
-  const paymentService = createPaymentService({ prisma, provider: paymentProvider, logger });
+  const paymentService = createPaymentService({ prisma, provider: paymentProvider, refundProvider, logger });
   const controller = createPaymentController({ paymentService, cancelOrder });
   const auth = createAuth({ jwtSecret });
   const requireInternalKey = createInternalAuth({ internalApiKey });
@@ -114,6 +115,10 @@ export function buildApp({
     })
   );
 
+  if (config.sandbox) {
+    app.get('/api/payments/vnpay/ipn', controller.sandboxIpn);
+    app.get('/api/payments/vnpay/return', controller.sandboxReturn);
+  }
   app.use('/api/payments', createPaymentRouter({ controller, auth }));
 
   app.post('/internal/payments', requireInternalKey, controller.create);

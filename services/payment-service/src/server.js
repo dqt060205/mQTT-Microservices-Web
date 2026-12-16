@@ -21,11 +21,12 @@ if (!jwtSecret) {
 }
 
 const port = getPort();
-const app = buildApp({ prisma, jwtSecret, config: loadPaymentConfig() });
+const config = loadPaymentConfig();
+const app = buildApp({ prisma, jwtSecret, config });
 
 const server = app.listen(port, process.env.SERVICE_HOST, () => {
   console.log('Payment service running on port ' + port);
-  console.log('DEMO payment provider is active: no real money is moved.');
+  console.log('Payment provider: ' + (config.sandbox ? 'VNPAY Sandbox' : 'local demo'));
 });
 
 let shuttingDown = false;

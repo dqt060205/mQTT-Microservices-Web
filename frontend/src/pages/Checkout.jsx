@@ -3,11 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
 import ProductImage from '../components/ProductImage.jsx';
 import { useCart } from '../context/CartContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { formatPrice } from '../utils/format.js';
+import { sandboxCheckoutUrl } from '../utils/orders.js';
+import { hasShippingProfile } from '../utils/profile.js';
 
 export default function Checkout() {
   const { items, count, subtotal, refresh, cartError } = useCart();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [paymentMethod, setPaymentMethod] = useState('ONLINE');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
@@ -24,6 +29,16 @@ export default function Checkout() {
     );
   }
 
+  if (!hasShippingProfile(user)) {
+    return (
+      <section className="panel">
+        <h1>Hoàn thiện hồ sơ trước khi đặt hàng</h1>
+        <p>Hãy lưu họ tên, số điện thoại và địa chỉ nhận hàng.</p>
+        <Link className="btn btn-yellow" to="/profile" state={{ from: '/checkout' }}>Cập nhật hồ sơ</Link>
+      </section>
+    );
+  }
+
   const placeOrder = async (e) => {
     e.preventDefault();
     if (inFlight.current) return;
@@ -32,14 +47,29 @@ export default function Checkout() {
     setError('');
     try {
       const saved = JSON.parse(sessionStorage.getItem('mqtt_checkout') ?? 'null');
-      const key = saved?.cartVersion === cartVersion ? saved.key : crypto.randomUUID();
-      sessionStorage.setItem('mqtt_checkout', JSON.stringify({ cartVersion, key }));
-      const order = await api.createOrder({}, key);
-      if (order.status === 'PAYMENT_FAILED' || order.status === 'REJECTED' || order.status === 'CANCELLED') {
+      const previous = saved?.cartVersion === cartVersion && (!saved.userId || saved.userId === user.id) ? saved : null;
+      if (previous && (previous.paymentMethod ?? 'ONLINE') !== paymentMethod) {
+        if (previous.orderId) navigate(`/orders/${previous.orderId}`, { replace: true });
+        else setError('Hãy thử lại phương thức đã chọn trước đó để hệ thống kiểm tra đơn đang xử lý.');
+        setSubmitting(false);
+        return;
+      }
+      const key = previous?.key ?? crypto.randomUUID();
+      const checkout = { cartVersion, key, userId: user.id, paymentMethod };
+      sessionStorage.setItem('mqtt_checkout', JSON.stringify(checkout));
+      const order = await api.createOrder({ paymentMethod }, key);
+      sessionStorage.setItem('mqtt_checkout', JSON.stringify({ ...checkout, orderId: order.id }));
+      const sandboxUrl = order.status === 'PENDING' && sandboxCheckoutUrl(order.paymentUrl);
+      if (sandboxUrl) {
+        window.location.assign(sandboxUrl);
+        return;
+      }
+      if (order.status !== 'PENDING' && !order.processing) {
         sessionStorage.removeItem('mqtt_checkout');
       }
       await refresh();
-      navigate('/orders', { state: { placed: order }, replace: true });
+      if ((order.status === 'PENDING' || order.processing) && api.getOrder) navigate(`/orders/${order.id}`, { replace: true });
+      else navigate('/orders', { state: { placed: order }, replace: true });
     } catch (err) {
       if (err.status === 400 || err.status === 409) sessionStorage.removeItem('mqtt_checkout');
       setError(err.message);
@@ -54,8 +84,20 @@ export default function Checkout() {
       <section className="panel">
         <h1>Đặt hàng</h1>
 
-        <h2>Thanh toán và giao hàng mô phỏng</h2>
-        <p>Số tiền và trạng thái giao hàng chỉ dùng để minh họa quy trình đặt hàng.</p>
+        <h2>Thông tin nhận hàng mô phỏng</h2>
+        <p>{user.name} · {user.phone}</p>
+        <p>{user.shippingAddress}</p>
+        <Link to="/profile" state={{ from: '/checkout' }}>Sửa thông tin nhận hàng</Link>
+
+        <label className="field">Phương thức thanh toán
+          <select value={paymentMethod} disabled={submitting} onChange={(event) => setPaymentMethod(event.target.value)}>
+            <option value="ONLINE">Thanh toán trước (thử nghiệm)</option>
+            <option value="COD">Thanh toán khi nhận hàng (COD mô phỏng)</option>
+          </select>
+        </label>
+        {paymentMethod === 'COD'
+          ? <p>Đơn sẽ được gửi cho quản trị viên duyệt trước khi giao hàng mô phỏng.</p>
+          : <p>Khi cổng VNPAY Sandbox mở, hãy dùng thẻ thử nghiệm.</p>}
 
         <h2>Sản phẩm trong đơn</h2>
         {items.map(({ id, quantity, product }) => (

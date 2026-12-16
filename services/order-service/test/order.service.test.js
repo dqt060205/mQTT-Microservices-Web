@@ -14,11 +14,17 @@ const PRODUCTS = {
   p2: { id: 'p2', name: 'DHT22', price: 79000.5, stock: 1 },
 };
 
-function setup({ cartItems, pay, refund, reserveStock } = {}) {
+function setup({ cartItems, pay, refund, reserveStock, getProfile, confirmStock } = {}) {
   const prisma = createFakePrisma();
   const state = { cartCleared: 0, reserved: [], released: [], refunded: [] };
   const service = createOrderService({
     prisma,
+    userClient: {
+      getProfile: getProfile ?? (async (token) => ({
+        id: token === 'u2' ? 'u2' : 'u1', fullName: shipping.shippingName,
+        phone: shipping.shippingPhone, shippingAddress: shipping.shippingAddress,
+      })),
+    },
     cartClient: {
       getCart: async () => ({ items: cartItems ?? [] }),
       clearCart: async () => { state.cartCleared += 1; },
@@ -29,7 +35,7 @@ function setup({ cartItems, pay, refund, reserveStock } = {}) {
         return PRODUCTS[id];
       },
       reserveStock: reserveStock ?? (async (items) => { state.reserved.push(items); }),
-      confirmStock: async () => {},
+      confirmStock: confirmStock ?? (async () => {}),
       releaseStock: async (items) => { state.released.push(items); },
     },
     paymentClient: {
@@ -59,6 +65,110 @@ test('creates a PAID order with price snapshot and clears the cart', async () =>
 test('rejects an empty cart', async () => {
   const { service } = setup({ cartItems: [] });
   await assert.rejects(create(service), { status: 400 });
+});
+
+test('requires a complete profile before creating an order or reserving stock', async () => {
+  const { service, prisma, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    getProfile: async () => ({ id: 'u1', fullName: 'Demo', phone: '0901234567' }),
+  });
+  await assert.rejects(create(service), { status: 409 });
+  assert.equal(prisma.orders.length, 0);
+  assert.equal(state.reserved.length, 0);
+});
+
+test('COD snapshots the profile, skips Payment Service and collects only on delivery', async () => {
+  let paymentCalls = 0;
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    pay: async () => { paymentCalls++; },
+  });
+  const args = { userId: 'u1', token: 't', paymentMethod: 'COD', checkoutKey: 'cod-key', shipping: { shippingName: 'Ignored' } };
+  const order = await service.createOrder(args);
+  assert.equal(order.shippingName, shipping.shippingName);
+  assert.equal(order.shippingPhone, shipping.shippingPhone);
+  assert.equal(order.shippingAddress, shipping.shippingAddress);
+  assert.equal(order.status, 'AWAITING_APPROVAL');
+  assert.equal(order.paymentStatus, 'PENDING');
+  assert.equal(order.paymentId, null);
+  assert.equal((await service.createOrder(args)).id, order.id);
+  await assert.rejects(service.createOrder({ ...args, paymentMethod: 'ONLINE' }), { status: 409 });
+  const setStatus = (status) => service.updateStatus({ id: order.id, status, userId: 'admin' });
+  await assert.rejects(setStatus('SHIPPED'), { status: 409 });
+  assert.equal((await setStatus('APPROVED')).paymentStatus, 'PENDING');
+  await setStatus('SHIPPED');
+  const delivered = await setStatus('DELIVERED');
+  assert.equal(delivered.paymentStatus, 'SUCCESS');
+  assert.ok(delivered.completedAt);
+  assert.equal(state.cartCleared, 1);
+  assert.equal(paymentCalls, 0);
+});
+
+test('a rejected COD order releases stock once and never calls refund', async () => {
+  const { service, state } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
+  const order = await service.createOrder({ userId: 'u1', token: 't', paymentMethod: 'COD' });
+  const reject = () => service.cancelOrder({ id: order.id, role: 'ADMIN', userId: 'admin', reject: true, reason: 'Demo' });
+  assert.equal((await reject()).paymentStatus, 'CANCELLED');
+  assert.equal((await reject()).status, 'REJECTED');
+  assert.equal(state.released.length, 1);
+  assert.equal(state.refunded.length, 0);
+});
+
+test('approval resumes after a temporary inventory error and blocks competing cancellation', async () => {
+  let inventoryAvailable = false;
+  const { service } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    confirmStock: async () => { if (!inventoryAvailable) throw new Error('Temporary error'); },
+  });
+  const order = await service.createOrder({ userId: 'u1', token: 't', paymentMethod: 'COD' });
+  await assert.rejects(service.updateStatus({ id: order.id, status: 'APPROVED', userId: 'admin' }), { status: 502 });
+  await assert.rejects(service.cancelOrder({ id: order.id, userId: 'u1', role: 'USER' }), { status: 409 });
+  inventoryAvailable = true;
+  await service.retryPending();
+  assert.equal((await service.getOrder({ id: order.id, userId: 'u1' })).status, 'APPROVED');
+});
+
+test('a Sandbox order keeps the cart and reservation until Payment confirms', async () => {
+  const url = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+  let status = 'PENDING';
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    pay: async () => ({ id: 'pay-sandbox', status, ...(status === 'PENDING' ? { paymentUrl: url } : {}) }),
+  });
+
+  const order = await create(service);
+  assert.equal(order.status, 'PENDING');
+  assert.equal(order.paymentId, 'pay-sandbox');
+  assert.equal(order.paymentUrl, url);
+  assert.equal(state.cartCleared, 0);
+  assert.equal(state.reserved.length, 1);
+  await service.retryPending();
+  assert.equal((await service.getOrder({ id: order.id, userId: 'u1' })).status, 'PENDING');
+
+  status = 'SUCCESS';
+  await service.retryPending();
+  assert.equal((await service.getOrder({ id: order.id, userId: 'u1' })).status, 'PAID');
+  assert.equal(state.cartCleared, 1);
+  assert.equal(state.reserved.length, 1);
+});
+
+test('an expired Sandbox checkout is cancelled and releases stock once without clearing the cart', async () => {
+  let expired = false;
+  const { service, state } = setup({
+    cartItems: [{ productId: 'p1', quantity: 1 }],
+    pay: async () => expired ? { id: 'pay-1', status: 'FAILED', failureReason: 'VNPAY_EXPIRED' } :
+      { id: 'pay-1', status: 'PENDING' },
+  });
+  const order = await create(service);
+  expired = true;
+  await service.retryPending();
+  await service.retryPending();
+  const result = await service.getOrder({ id: order.id, userId: 'u1' });
+  assert.equal(result.status, 'CANCELLED');
+  assert.equal(result.operation, null);
+  assert.equal(state.released.length, 1);
+  assert.equal(state.cartCleared, 0);
+  assert.equal(state.refunded.length, 0);
 });
 
 test('rejects when stock is insufficient', async () => {
@@ -208,7 +318,7 @@ test('an admin can cancel any order', async () => {
 test('admin list returns every user\'s orders, filtered by user and status', async () => {
   const { service } = setup({ cartItems: [{ productId: 'p1', quantity: 1 }] });
   await service.createOrder({ userId: 'u1', token: 't', shipping });
-  await service.createOrder({ userId: 'u2', token: 't', shipping });
+  await service.createOrder({ userId: 'u2', token: 'u2', shipping });
   const all = await service.listOrders({ page: 1, limit: 10 });
   assert.equal(all.pagination.total, 2);
   const onlyU2 = await service.listOrders({ page: 1, limit: 10, userId: 'u2' });
