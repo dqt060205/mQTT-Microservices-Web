@@ -11,6 +11,7 @@ const STATUS_TRANSITIONS = {
 };
 const toStockItems = (items) => items.map(({ productId, quantity }) => ({ productId, quantity }));
 const include = { items: true, history: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } };
+const CHECKOUT_TERMINAL = ['PAYMENT_FAILED', 'CANCELLED', 'REJECTED'];
 
 function createOrderService({ prisma, cartClient, productClient, paymentClient, userClient, logger = console }) {
   async function loadLine(cartItem, token) {
@@ -138,14 +139,14 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     // Preserve the hash for retries from clients that submitted shipping fields before profiles were required.
     const requestDetails = paymentMethod === 'ONLINE' ? shipping : { paymentMethod };
     const requestHash = createHash('sha256').update(JSON.stringify(requestDetails)).digest('hex');
-    const findPrevious = () => prisma.order.findFirst({ where: { userId, checkoutKey }, include });
-    const replay = (order) => {
+    const findPrevious = (db = prisma) => db.order.findFirst({ where: { userId, checkoutKey }, select: { id: true, requestHash: true } });
+    const validateReplay = (order) => {
       if (order.requestHash !== requestHash) throw new AppError(409, 'Checkout key was used with different details');
-      return continueCheckout(order.id, clientIp);
+      return order;
     };
     if (checkoutKey) {
       const previous = await findPrevious();
-      if (previous) return replay(previous);
+      if (previous) return continueCheckout(validateReplay(previous).id, clientIp);
     }
     const profile = await userClient.getProfile(token);
     const shippingName = profile?.fullName?.trim();
@@ -157,28 +158,64 @@ function createOrderService({ prisma, cartClient, productClient, paymentClient, 
     const cart = await cartClient.getCart(token);
     if (!cart?.items?.length) throw new AppError(400, 'Cart is empty');
     if (cart.items.length > 100) throw new AppError(400, 'Cart items exceed the checkout limit');
-    const lines = await Promise.all(cart.items.map((item) => loadLine(item, token)));
+    const cartSnapshot = cart.items.map(({ id, quantity, updatedAt }) => ({ id, quantity, updatedAt }));
+    async function findCartOrder(db) {
+      const candidates = await db.order.findMany({
+        where: {
+          userId,
+          cartSnapshot: { array_contains: cartSnapshot },
+          OR: [{ status: { notIn: CHECKOUT_TERMINAL } }, { operation: { not: null } }],
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, paymentStatus: true, cartSnapshot: true },
+      });
+      // Containment ignores array order. Match the count to exclude an earlier, larger cart.
+      const exact = candidates.filter((candidate) => candidate.cartSnapshot.length === cartSnapshot.length);
+      return exact.find((candidate) => candidate.paymentStatus === 'SUCCESS') ?? exact[0];
+    }
+    async function findReusableOrder(db) {
+      const previous = checkoutKey && await findPrevious(db);
+      return previous ? validateReplay(previous) : findCartOrder(db);
+    }
+
+    const existing = await findReusableOrder(prisma);
+    if (existing) return continueCheckout(existing.id, clientIp);
+    let lines;
+    try {
+      lines = await Promise.all(cart.items.map((item) => loadLine(item, token)));
+    } catch (error) {
+      // Another request may have committed and reserved the last units while products were loading.
+      const existing = await findReusableOrder(prisma);
+      if (existing) return continueCheckout(existing.id, clientIp);
+      throw error;
+    }
     const totalCents = lines.reduce((sum, line) => sum + Math.round(Number(line.unitPrice) * 100) * line.quantity, 0);
     if (!Number.isSafeInteger(totalCents) || totalCents <= 0 || totalCents > 999999999999) {
       throw new AppError(400, 'Order total is outside the supported range');
     }
     let order;
     try {
-      order = await prisma.order.create({
-        data: {
-          userId, shippingName, shippingPhone, shippingAddress, paymentMethod, checkoutKey, requestHash,
-          status: 'PENDING', paymentStatus: 'PENDING', operation: 'RESERVE',
-          totalAmount: (totalCents / 100).toFixed(2),
-          cartSnapshot: cart.items.map(({ id, quantity, updatedAt }) => ({ id, quantity, updatedAt })),
-          items: { create: lines },
-          history: { create: { status: 'PENDING', actorId: userId } },
-        },
+      order = await prisma.$transaction(async (tx) => {
+        // The short database transaction ends before any inventory or payment request.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+        const existing = await findReusableOrder(tx);
+        if (existing) return existing;
+        return tx.order.create({
+          data: {
+            userId, shippingName, shippingPhone, shippingAddress, paymentMethod, checkoutKey, requestHash,
+            status: 'PENDING', paymentStatus: 'PENDING', operation: 'RESERVE',
+            totalAmount: (totalCents / 100).toFixed(2),
+            cartSnapshot,
+            items: { create: lines },
+            history: { create: { status: 'PENDING', actorId: userId } },
+          },
+        });
       });
     } catch (error) {
       if (error.code !== 'P2002' || !checkoutKey) throw error;
       const previous = await findPrevious();
       if (!previous) throw error;
-      return replay(previous);
+      return continueCheckout(validateReplay(previous).id, clientIp);
     }
     return continueCheckout(order.id, clientIp);
   }

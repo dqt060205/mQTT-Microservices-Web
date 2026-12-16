@@ -14,7 +14,7 @@ const PRODUCTS = {
   p2: { id: 'p2', name: 'DHT22', price: 79000.5, stock: 1 },
 };
 
-function setup({ cartItems, pay, refund, reserveStock, getProfile, confirmStock } = {}) {
+function setup({ cartItems, getCart, pay, refund, reserveStock, getProfile, confirmStock } = {}) {
   const prisma = createFakePrisma();
   const state = { cartCleared: 0, reserved: [], released: [], refunded: [] };
   const service = createOrderService({
@@ -26,7 +26,7 @@ function setup({ cartItems, pay, refund, reserveStock, getProfile, confirmStock 
       })),
     },
     cartClient: {
-      getCart: async () => ({ items: cartItems ?? [] }),
+      getCart: getCart ?? (async () => ({ items: cartItems ?? [] })),
       clearCart: async () => { state.cartCleared += 1; },
     },
     productClient: {
@@ -304,6 +304,42 @@ test('retries an uncertain payment with the same order id', async () => {
   assert.equal(retry.status, 'PAID');
   assert.deepEqual(keys, [pending.id, pending.id]);
   assert.equal(state.reserved.length, 1);
+});
+
+test('reuses an active checkout across different keys and cart row order', async () => {
+  const updatedAt = '2026-12-16T06:00:00.000Z';
+  const items = [
+    { id: 'cart-line-1', productId: 'p1', quantity: 1, updatedAt },
+    { id: 'cart-line-2', productId: 'p2', quantity: 1, updatedAt },
+  ];
+  const { service, prisma, state } = setup({
+    getCart: async () => ({ items }),
+    pay: async () => ({ id: 'pending-payment', status: 'PENDING' }),
+  });
+  const args = { userId: 'u1', token: 't', shipping };
+  const first = await service.createOrder({ ...args, checkoutKey: 'first' });
+  items.reverse();
+  const second = await service.createOrder({ ...args, checkoutKey: 'second', paymentMethod: 'COD' });
+  assert.equal(second.id, first.id);
+  assert.equal(second.paymentMethod, 'ONLINE');
+  assert.equal(prisma.orders.length, 1);
+  assert.equal(state.reserved.length, 1);
+  await assert.rejects(service.createOrder({ ...args, checkoutKey: 'first', paymentMethod: 'COD' }), { status: 409 });
+});
+
+test('allows a new checkout after failure or when the cart changes', async () => {
+  const items = [{ id: 'line', productId: 'p1', quantity: 1, updatedAt: '2026-12-16T06:00:00.000Z' }];
+  let paymentStatus = 'FAILED';
+  const { service } = setup({ getCart: async () => ({ items }), pay: async () => ({ id: 'pay-1', status: paymentStatus }) });
+  const args = { userId: 'u1', token: 't', shipping };
+  const first = await service.createOrder({ ...args, checkoutKey: 'first' });
+  assert.equal(first.status, 'PAYMENT_FAILED');
+  paymentStatus = 'PENDING';
+  const second = await service.createOrder({ ...args, checkoutKey: 'second' });
+  assert.notEqual(second.id, first.id);
+  items[0] = { ...items[0], quantity: 2 };
+  const third = await service.createOrder({ ...args, checkoutKey: 'third' });
+  assert.notEqual(third.id, second.id);
 });
 
 test('an admin can cancel any order', async () => {

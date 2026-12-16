@@ -266,6 +266,8 @@ Lỗi thường gặp gồm `400` khi body sai, `404` khi sản phẩm hoặc d�
 
 Giá của từng dòng đơn được chụp lúc checkout. Order lưu bước đang thực hiện trước khi gọi Product hoặc Payment. Batch giữ hàng khóa theo mã đơn, kiểm tra tồn kho trong transaction của Product và ghi lịch sử thay đổi. Có thể thử lại các bước còn dang dở. Giỏ chỉ xóa các dòng còn khớp snapshot đã mua.
 
+Checkout cùng tài khoản và cùng bản chụp giỏ dùng lại đơn đang xử lý hoặc đã được xác nhận, kể cả khi hai tab gửi khóa checkout khác nhau. Nếu giao dịch cũ đã thất bại hoặc đã hủy và đã giải phóng tồn, khách có thể dùng khóa mới để đặt lại giỏ. Yêu cầu lặp lại với cùng khóa tiếp tục dùng đơn gắn với khóa đó.
+
 Trạng thái đơn từ `PENDING` sang `PAID` (chờ duyệt) hoặc `PAYMENT_FAILED`. Đơn đã thanh toán tiếp tục `APPROVED → PROCESSING → SHIPPED → DELIVERED`, hoặc đi từ `APPROVED` thẳng sang `SHIPPED` khi bỏ qua bước chuẩn bị. Đơn mới hết hàng có thể được ghi `REJECTED`. API trả riêng `paymentStatus`, `shippingStatus`, `processing`, `history` và `rejectionReason`. Nếu yêu cầu hủy đã được ghi nhưng chưa hoàn tiền hoặc hoàn kho xong, order tiếp tục xử lý nền và phản hồi có thể là `502`.
 
 Đơn `COD` chuyển sang `AWAITING_APPROVAL` sau khi giữ kho, với `paymentStatus: PENDING`. Admin duyệt bằng API trạng thái hiện có, rồi xác nhận `DELIVERED` để đồng thời ghi nhận `paymentStatus: SUCCESS` và thời điểm hoàn thành. Đơn COD bị hủy hoặc từ chối được hoàn tồn và ghi `paymentStatus: CANCELLED`. Order tự ghi trạng thái thu tiền mô phỏng của COD trong Order DB.

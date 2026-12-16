@@ -1,7 +1,12 @@
 // Minimal in-memory stand-in for the Prisma calls used by order.service.js
 function matches(order, where = {}) {
   return Object.entries(where).every(([key, value]) => {
+    if (key === 'OR') return value.some((clause) => matches(order, clause));
     if (value && typeof value === 'object' && Array.isArray(value.in)) return value.in.includes(order[key]);
+    if (value && typeof value === 'object' && Array.isArray(value.notIn)) return !value.notIn.includes(order[key]);
+    if (value && typeof value === 'object' && Array.isArray(value.array_contains)) {
+      return value.array_contains.every((item) => order[key]?.some((stored) => JSON.stringify(stored) === JSON.stringify(item)));
+    }
     if (value && typeof value === 'object' && 'not' in value) return order[key] !== value.not;
     return order[key] === value;
   });
@@ -15,6 +20,7 @@ function createFakePrisma() {
   let seq = 0;
   const client = {
     orders,
+    $executeRaw: async () => 0,
     $transaction: (fn) => fn(client),
     orderStatusHistory: {
       async create({ data }) {

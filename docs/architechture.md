@@ -78,6 +78,7 @@ sequenceDiagram
 ```
 
 - Khóa checkout theo `userId` và `checkoutKey`. Frontend gửi UUID và tái sử dụng khi phiên checkout còn cùng snapshot. Backend kiểm tra khóa đã dùng trước khi đọc lại giỏ. API giữ khả năng nhận request thiếu khóa cho client cũ. Với khóa cũ và dữ liệu yêu cầu khác, trả `409`.
+- Order khóa giao dịch tạo đơn theo `userId` trong PostgreSQL. Nếu cùng tài khoản gửi lại cùng bản chụp giỏ bằng khóa khác, Order dùng lại đơn đang hoạt động. Khóa được nhả trước khi gọi kho và Payment. Bản chụp gồm ID dòng giỏ, số lượng và thời điểm sửa.
 - `PAID` là đã thanh toán mô phỏng và đang chờ duyệt. `APPROVED` xác nhận lượng đã giữ, sau đó có thể qua `PROCESSING` hoặc đi thẳng `SHIPPED`, rồi `DELIVERED`. Khi giao xong không trừ kho lần nữa. Trạng thái vận chuyển và thanh toán được trả riêng.
 - Từ chối trước khi duyệt cần lý do. Hủy có điều kiện theo trạng thái và bước đang chạy. Order ghi `CANCEL` hoặc `REJECT` rồi hoàn tiền nếu có và hoàn kho theo mã đơn. Việc gọi lại dựa trên operation và trạng thái hiện tại. Payment dùng khóa theo mã đơn và advisory lock cho thao tác mô phỏng.
 - Worker trong Order quét bước đang chờ khoảng mỗi 10 giây. Chuyển trạng thái và ghi lịch sử trong cùng transaction Order DB. Transaction Product, Order và Payment có ranh giới riêng.
